@@ -1,60 +1,208 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import "./style.css";
 
-<div class="ticks"></div>
+// 1. Create scene
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101827);
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+// 2. Create camera
+const camera = new THREE.PerspectiveCamera(
+  50,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+camera.position.set(7, 4, 8);
+camera.lookAt(0, 2.5, 0);
 
-setupCounter(document.querySelector('#counter'))
+// 3. Create renderer
+const viewport = document.getElementById("viewport");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+viewport.appendChild(renderer.domElement);
+
+// 4. Add lighting
+const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
+scene.add(ambientLight);
+
+const directionalLight = new THREE.DirectionalLight(0xffffff, 2.5);
+directionalLight.position.set(5, 10, 7);
+scene.add(directionalLight);
+
+// 5. Add grid and axes
+const grid = new THREE.GridHelper(12, 24, 0x3987c9, 0x344256);
+scene.add(grid);
+
+const axes = new THREE.AxesHelper(3);
+scene.add(axes);
+
+
+// =====================================
+// 6. GENERATE TURBINE BLADE GEOMETRY
+// Generic NACA 0012 prototype
+// =====================================
+
+function createTurbineBlade() {
+  const span = 5;
+  const stations = 30;
+  const samples = 40;
+
+  const vertices = [];
+  const indices = [];
+
+  // Generate NACA 0012 airfoil cross-section
+  function createAirfoil(chord) {
+    const points = [];
+
+    // Upper surface: trailing edge to leading edge
+    for (let i = 0; i <= samples; i++) {
+      const x = 1 - i / samples;
+
+      const thickness =
+        5 * 0.12 *
+        (
+          0.2969 * Math.sqrt(x)
+          - 0.1260 * x
+          - 0.3516 * x * x
+          + 0.2843 * x * x * x
+          - 0.1015 * x * x * x * x
+        );
+
+      points.push({
+        x: x * chord,
+        z: thickness * chord
+      });
+    }
+
+    // Lower surface: leading edge to trailing edge
+    for (let i = samples - 1; i >= 1; i--) {
+      const x = 1 - i / samples;
+
+      const thickness =
+        5 * 0.12 *
+        (
+          0.2969 * Math.sqrt(x)
+          - 0.1260 * x
+          - 0.3516 * x * x
+          + 0.2843 * x * x * x
+          - 0.1015 * x * x * x * x
+        );
+
+      points.push({
+        x: x * chord,
+        z: -thickness * chord
+      });
+    }
+
+    return points;
+  }
+
+  const ringSize = samples * 2;
+
+  // Generate blade sections along its span
+  for (let j = 0; j <= stations; j++) {
+    const t = j / stations;
+
+    const y = t * span;
+
+    // Taper: wider root, narrower tip
+    const chord = 1.2 - 0.75 * t;
+
+    // Twist: gradually changes along blade length
+    const twist = THREE.MathUtils.degToRad(20 * (1 - t));
+
+    const airfoil = createAirfoil(chord);
+
+    for (const point of airfoil) {
+      const x = point.x - chord * 0.25;
+      const z = point.z;
+
+      // Rotate airfoil around the span axis
+      const rotatedX =
+        x * Math.cos(twist) + z * Math.sin(twist);
+
+      const rotatedZ =
+        -x * Math.sin(twist) + z * Math.cos(twist);
+
+      vertices.push(
+        rotatedX,
+        y,
+        rotatedZ
+      );
+    }
+  }
+
+  // Connect consecutive airfoil sections
+  for (let j = 0; j < stations; j++) {
+    for (let i = 0; i < ringSize; i++) {
+      const next = (i + 1) % ringSize;
+
+      const a = j * ringSize + i;
+      const b = j * ringSize + next;
+      const c = (j + 1) * ringSize + i;
+      const d = (j + 1) * ringSize + next;
+
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+
+  // Create mesh geometry
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3)
+  );
+
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x55b7ff,
+    metalness: 0.55,
+    roughness: 0.3,
+    side: THREE.DoubleSide
+  });
+
+  const blade = new THREE.Mesh(geometry, material);
+
+  // Position blade in the 3D scene
+  blade.position.y = 0;
+
+  scene.add(blade);
+
+  return blade;
+}
+
+// Generate blade
+const turbineBlade = createTurbineBlade();
+
+// 7. Enable camera controls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+// 8. Animation loop
+function animate() {
+  requestAnimationFrame(animate);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// 9. Handle browser resizing
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
