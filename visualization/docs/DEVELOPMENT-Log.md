@@ -1,28 +1,29 @@
-# Member 4 – Development Log
+### 14 December 2026 – Member 4: 3D Visualization
 
-## Day 1 – Three.js Setup and Initial Blade Geometry
+**Work Completed:**
+- Implemented face-winding consistency validation.
+- Added degenerate-triangle detection and area diagnostics.
+- Investigated small triangles in tip-cap triangulation.
+- Implemented signed-volume calculation.
+- Identified inward-facing mesh orientation.
+- Added automatic face-winding correction.
+- Recalculated vertex normals after correction.
 
-**Tasks completed:**
-- Set up the Three.js development environment using Vite.
-- Created the 3D scene with perspective camera and WebGL renderer.
-- Implemented lighting, grid and coordinate axes.
-- Added OrbitControls for interactive camera movement.
-- Created the AeroTwin visualization interface.
-- Generated an initial tapered turbine blade using a NACA 0012 airfoil profile.
+**Validation Results:**
+- Vertices: 2,480
+- Triangles: 4,956
+- Boundary edges: 0
+- Non-manifold edges: 0
+- Inconsistent winding edges: 0
+- Degenerate triangles flagged: 0 (threshold: 1e-20)
+- Original signed volume: -0.2980
+- Corrected signed volume: +0.2980
+- Final orientation: OUTWARD
 
-**Technology used:**
-- JavaScript
-- Three.js
-- Vite
-- HTML and CSS
+**Pending Work:**
+- Visual surface-normal inspection.
+- Self-intersection validation.
+- React integration with Member 3.
+- PINN visualization integration.
 
-**Current status:** Initial turbine blade prototype successfully rendered.
-
-**Pending tasks:**
-- Improve mesh connectivity.
-- Close blade root and tip.
-- Refine twist and taper.
-- Confirm turbine type with the team.
-- Integrate simulation outputs.
-
-**Note:** Current geometry is a generic visualization prototype, not an engineering-validated turbine blade.
+**Status:** Global face orientation correction implemented and verified using signed-volume diagnostics.
