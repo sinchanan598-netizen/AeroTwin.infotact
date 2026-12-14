@@ -195,56 +195,197 @@ export function createTurbineBlade() {
 
   geometry.setIndex(indices);
 
-  geometry.computeVertexNormals();
   geometry.computeBoundingBox();
 
-  // -------------------------------------
-  // 6. Mesh integrity validation
-  // -------------------------------------
-
-  const edgeCounts = new Map();
-
   const indexArray = geometry.index.array;
+  const position = geometry.attributes.position;
+
+  // -------------------------------------
+  // 6. Face winding and area validation
+  // -------------------------------------
+
+  const edgeMap = new Map();
+
+  let degenerateTriangles = 0;
+  const degenerateTriangleIds = [];
+
+  let minimumAreaSquared = Infinity;
+  let maximumAreaSquared = 0;
+
+  const areaThreshold = 1e-20;
 
   for (let i = 0; i < indexArray.length; i += 3) {
 
-    const triangle = [
-      indexArray[i],
-      indexArray[i + 1],
-      indexArray[i + 2]
+    const a = indexArray[i];
+    const b = indexArray[i + 1];
+    const c = indexArray[i + 2];
+
+    const va = new THREE.Vector3()
+      .fromBufferAttribute(position, a);
+
+    const vb = new THREE.Vector3()
+      .fromBufferAttribute(position, b);
+
+    const vc = new THREE.Vector3()
+      .fromBufferAttribute(position, c);
+
+    const ab = new THREE.Vector3().subVectors(vb, va);
+    const ac = new THREE.Vector3().subVectors(vc, va);
+
+    const areaVector = new THREE.Vector3()
+      .crossVectors(ab, ac);
+
+    const areaSquared = areaVector.lengthSq();
+
+    minimumAreaSquared = Math.min(
+      minimumAreaSquared,
+      areaSquared
+    );
+
+    maximumAreaSquared = Math.max(
+      maximumAreaSquared,
+      areaSquared
+    );
+
+    if (areaSquared < areaThreshold) {
+
+      degenerateTriangles++;
+
+      degenerateTriangleIds.push({
+        triangle: i / 3,
+        vertices: [a, b, c],
+        areaSquared
+      });
+    }
+
+    // Record directed edges
+    const triangleEdges = [
+      [a, b],
+      [b, c],
+      [c, a]
     ];
 
-    for (let j = 0; j < 3; j++) {
-
-      const a = triangle[j];
-      const b = triangle[(j + 1) % 3];
+    for (const [start, end] of triangleEdges) {
 
       const key =
-        `${Math.min(a, b)}-${Math.max(a, b)}`;
+        `${Math.min(start, end)}-${Math.max(start, end)}`;
 
-      edgeCounts.set(
-        key,
-        (edgeCounts.get(key) || 0) + 1
-      );
-    }
-  }
+      const direction = start < end ? 1 : -1;
 
-  let boundaryEdges = 0;
-  let nonManifoldEdges = 0;
+      if (!edgeMap.has(key)) {
+        edgeMap.set(key, []);
+      }
 
-  for (const count of edgeCounts.values()) {
-
-    if (count === 1) {
-      boundaryEdges++;
-    }
-
-    if (count > 2) {
-      nonManifoldEdges++;
+      edgeMap.get(key).push(direction);
     }
   }
 
   // -------------------------------------
-  // 7. Geometry diagnostics
+  // 7. Edge consistency validation
+  // -------------------------------------
+
+  let boundaryEdges = 0;
+  let nonManifoldEdges = 0;
+  let inconsistentWindingEdges = 0;
+
+  for (const directions of edgeMap.values()) {
+
+    if (directions.length === 1) {
+
+      boundaryEdges++;
+
+    } else if (directions.length > 2) {
+
+      nonManifoldEdges++;
+
+    } else if (directions[0] === directions[1]) {
+
+      inconsistentWindingEdges++;
+    }
+  }
+
+  // -------------------------------------
+  // 8. Calculate signed mesh volume
+  // -------------------------------------
+
+  function calculateSignedVolume() {
+
+    let volume = 0;
+
+    const currentIndices = geometry.index.array;
+
+    for (let i = 0; i < currentIndices.length; i += 3) {
+
+      const a = new THREE.Vector3()
+        .fromBufferAttribute(position, currentIndices[i]);
+
+      const b = new THREE.Vector3()
+        .fromBufferAttribute(position, currentIndices[i + 1]);
+
+      const c = new THREE.Vector3()
+        .fromBufferAttribute(position, currentIndices[i + 2]);
+
+      const cross = new THREE.Vector3().crossVectors(b, c);
+
+      volume += a.dot(cross) / 6;
+    }
+
+    return volume;
+  }
+
+  const orientationTolerance = 1e-12;
+
+  const originalSignedVolume = calculateSignedVolume();
+
+  // -------------------------------------
+  // 9. Correct global face orientation
+  // -------------------------------------
+
+  let orientationCorrected = false;
+
+  if (originalSignedVolume < -orientationTolerance) {
+
+    const correctedIndices = geometry.index.array;
+
+    // Reverse every triangle's winding
+    for (let i = 0; i < correctedIndices.length; i += 3) {
+
+      const temp = correctedIndices[i + 1];
+
+      correctedIndices[i + 1] = correctedIndices[i + 2];
+
+      correctedIndices[i + 2] = temp;
+    }
+
+    geometry.index.needsUpdate = true;
+
+    orientationCorrected = true;
+
+    console.log("Face winding corrected: INWARD -> OUTWARD");
+  }
+
+  // Recalculate volume after correction
+  const correctedSignedVolume = calculateSignedVolume();
+
+  let globalOrientation = "UNDETERMINED";
+
+  if (correctedSignedVolume > orientationTolerance) {
+
+    globalOrientation = "OUTWARD";
+
+  } else if (correctedSignedVolume < -orientationTolerance) {
+
+    globalOrientation = "INWARD";
+  }
+
+  // -------------------------------------
+  // 10. Generate vertex normals
+  // -------------------------------------
+
+  geometry.computeVertexNormals();
+
+  // -------------------------------------
+  // 11. Geometry diagnostics
   // -------------------------------------
 
   console.log("========== AEROTWIN BLADE ==========");
@@ -260,29 +401,48 @@ export function createTurbineBlade() {
   );
 
   console.log(
-    "Geometry bounding box:",
-    geometry.boundingBox
-  );
-
-  console.log(
     "Blade dimensions:",
     geometry.boundingBox.getSize(new THREE.Vector3())
   );
 
+  console.log("Boundary edges:", boundaryEdges);
+
+  console.log("Non-manifold edges:", nonManifoldEdges);
+
   console.log(
-    "Boundary edges:",
-    boundaryEdges
+    "Inconsistent winding edges:",
+    inconsistentWindingEdges
+  );
+
+  console.log("Degenerate triangles:", degenerateTriangles);
+
+  console.log(
+    "Minimum triangle area squared:",
+    minimumAreaSquared
   );
 
   console.log(
-    "Non-manifold edges:",
-    nonManifoldEdges
+    "Maximum triangle area squared:",
+    maximumAreaSquared
   );
+
+  console.log(
+    "Degenerate triangle details:",
+    degenerateTriangleIds
+  );
+
+  console.log("Original signed volume:", originalSignedVolume);
+
+  console.log("Corrected signed volume:", correctedSignedVolume);
+
+  console.log("Orientation corrected:", orientationCorrected);
+
+  console.log("Global orientation:", globalOrientation);
 
   console.log("===================================");
 
   // -------------------------------------
-  // 8. Blade material
+  // 12. Blade material
   // -------------------------------------
 
   const material = new THREE.MeshStandardMaterial({
@@ -300,7 +460,7 @@ export function createTurbineBlade() {
   });
 
   // -------------------------------------
-  // 9. Create blade mesh
+  // 13. Create blade mesh
   // -------------------------------------
 
   const blade = new THREE.Mesh(
