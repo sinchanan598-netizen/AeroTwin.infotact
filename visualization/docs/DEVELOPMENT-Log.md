@@ -1,29 +1,28 @@
-### 14 December 2026 – Member 4: 3D Visualization
+### 16 December 2026 – Surface Normal Visualization and Inspection
 
-**Work Completed:**
-- Implemented face-winding consistency validation.
-- Added degenerate-triangle detection and area diagnostics.
-- Investigated small triangles in tip-cap triangulation.
-- Implemented signed-volume calculation.
-- Identified inward-facing mesh orientation.
-- Added automatic face-winding correction.
-- Recalculated vertex normals after correction.
+**Work completed:**
+- Added surface normal visualization using Three.js ArrowHelper.
+- Selected three blade sections: root (0), middle (15), and tip (30).
+- Displayed 10 normal arrows per section.
+- Total surface normal arrows: 30.
+- Verified browser rendering and OrbitControls interaction.
+- Confirmed geometry diagnostics:
+  - Vertices: 2,480
+  - Triangles: 4,956
+  - Boundary edges: 0
+  - Non-manifold edges: 0
+  - Inconsistent winding edges: 0
+  - Degenerate triangles: 0
+  - Corrected signed volume: +0.2980
+  - Global orientation: OUTWARD
 
-**Validation Results:**
-- Vertices: 2,480
-- Triangles: 4,956
-- Boundary edges: 0
-- Non-manifold edges: 0
-- Inconsistent winding edges: 0
-- Degenerate triangles flagged: 0 (threshold: 1e-20)
-- Original signed volume: -0.2980
-- Corrected signed volume: +0.2980
-- Final orientation: OUTWARD
+**Current status:** Surface normal visualization implemented and console output verified.
 
-**Pending Work:**
-- Visual surface-normal inspection.
-- Self-intersection validation.
-- React integration with Member 3.
-- PINN visualization integration.
+**Pending work:**
+- Inspect normal directions across the complete blade surface.
+- Perform self-intersection validation.
+- Improve blade viewing angles and visualization.
+- Integrate the 3D blade scene with the React frontend.
+- Connect PINN prediction data when available.
 
-**Status:** Global face orientation correction implemented and verified using signed-volume diagnostics.
+**Note:** Current blade geometry is a visualization prototype and is not validated engineering CAD geometry.

@@ -4,27 +4,26 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createTurbineBlade } from "./components/TurbineBlade.js";
 import "./style.css";
 
-// -------------------------------------
-// 1. Get viewport
-// -------------------------------------
+// ========================================
+// 1. VIEWPORT SETUP
+// ========================================
 
-const viewport = document.getElementById("viewport");
+const viewport =
+  document.querySelector("#scene-container") ||
+  document.querySelector("#viewport") ||
+  document.querySelector("#app") ||
+  document.body;
 
-if (!viewport) {
-  throw new Error("Viewport element not found in index.html");
-}
-
-// -------------------------------------
-// 2. Create scene
-// -------------------------------------
+// ========================================
+// 2. SCENE
+// ========================================
 
 const scene = new THREE.Scene();
-
 scene.background = new THREE.Color(0x101827);
 
-// -------------------------------------
-// 3. Create camera
-// -------------------------------------
+// ========================================
+// 3. CAMERA
+// ========================================
 
 const camera = new THREE.PerspectiveCamera(
   50,
@@ -36,9 +35,9 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(9, 6, 9);
 camera.lookAt(0, 2.5, 0);
 
-// -------------------------------------
-// 4. Create renderer
-// -------------------------------------
+// ========================================
+// 4. RENDERER
+// ========================================
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true
@@ -56,11 +55,15 @@ renderer.setPixelRatio(
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
+renderer.domElement.style.display = "block";
+renderer.domElement.style.width = "100%";
+renderer.domElement.style.height = "100%";
+
 viewport.appendChild(renderer.domElement);
 
-// -------------------------------------
-// 5. Add lighting
-// -------------------------------------
+// ========================================
+// 5. LIGHTING
+// ========================================
 
 const ambientLight = new THREE.AmbientLight(
   0xffffff,
@@ -85,12 +88,11 @@ const fillLight = new THREE.DirectionalLight(
 );
 
 fillLight.position.set(-5, 4, -5);
-
 scene.add(fillLight);
 
-// -------------------------------------
-// 6. Add grid and axes helpers
-// -------------------------------------
+// ========================================
+// 6. GRID AND AXES
+// ========================================
 
 const grid = new THREE.GridHelper(
   12,
@@ -102,20 +104,98 @@ const grid = new THREE.GridHelper(
 scene.add(grid);
 
 const axes = new THREE.AxesHelper(3);
-
 scene.add(axes);
 
-// -------------------------------------
-// 7. Generate turbine blade
-// -------------------------------------
+// ========================================
+// 7. TURBINE BLADE
+// ========================================
 
 const turbineBlade = createTurbineBlade();
 
 scene.add(turbineBlade);
 
-// -------------------------------------
-// 8. Setup OrbitControls
-// -------------------------------------
+// ========================================
+// 8. SURFACE NORMAL VISUALIZATION
+// ========================================
+
+const normalHelpers = new THREE.Group();
+
+const geometry = turbineBlade.geometry;
+
+const positions = geometry.attributes.position;
+const normals = geometry.attributes.normal;
+
+const stations = 30;
+const ringSize = 80;
+
+const selectedSections = [0, 15, 30];
+const sampleStep = 8;
+
+let arrowCount = 0;
+
+for (const section of selectedSections) {
+
+  for (let i = 0; i < ringSize; i += sampleStep) {
+
+    const vertexIndex = section * ringSize + i;
+
+    if (vertexIndex >= positions.count) {
+      continue;
+    }
+
+    const origin = new THREE.Vector3(
+      positions.getX(vertexIndex),
+      positions.getY(vertexIndex),
+      positions.getZ(vertexIndex)
+    );
+
+    const direction = new THREE.Vector3(
+      normals.getX(vertexIndex),
+      normals.getY(vertexIndex),
+      normals.getZ(vertexIndex)
+    ).normalize();
+
+    const arrow = new THREE.ArrowHelper(
+      direction,
+      origin,
+      0.35,
+      0x00ff66,
+      0.09,
+      0.05
+    );
+
+    normalHelpers.add(arrow);
+    arrowCount++;
+  }
+}
+
+scene.add(normalHelpers);
+
+// Normal inspection output
+console.log("================================");
+console.log("SURFACE NORMAL INSPECTION");
+console.log("================================");
+
+console.log(
+  "Surface normal arrows:",
+  normalHelpers.children.length
+);
+
+console.log(
+  "Normal arrows per section:",
+  arrowCount / selectedSections.length
+);
+
+console.log(
+  "Normal inspection sections:",
+  selectedSections
+);
+
+console.log("================================");
+
+// ========================================
+// 9. ORBIT CONTROLS
+// ========================================
 
 const controls = new OrbitControls(
   camera,
@@ -127,11 +207,14 @@ controls.dampingFactor = 0.05;
 
 controls.target.set(0, 2.5, 0);
 
-// -------------------------------------
-// 9. Animation loop
-// -------------------------------------
+controls.update();
+
+// ========================================
+// 10. ANIMATION LOOP
+// ========================================
 
 function animate() {
+
   requestAnimationFrame(animate);
 
   controls.update();
@@ -141,11 +224,12 @@ function animate() {
 
 animate();
 
-// -------------------------------------
-// 10. Responsive renderer
-// -------------------------------------
+// ========================================
+// 11. RESPONSIVE RESIZING
+// ========================================
 
 function resizeRenderer() {
+
   const width = viewport.clientWidth;
   const height = viewport.clientHeight;
 
@@ -157,6 +241,10 @@ function resizeRenderer() {
   camera.updateProjectionMatrix();
 
   renderer.setSize(width, height);
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+  );
 }
 
 window.addEventListener("resize", resizeRenderer);
@@ -164,3 +252,5 @@ window.addEventListener("resize", resizeRenderer);
 const resizeObserver = new ResizeObserver(resizeRenderer);
 
 resizeObserver.observe(viewport);
+
+console.log("AeroTwin 3D visualization initialized successfully.");
