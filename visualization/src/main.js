@@ -171,15 +171,43 @@ for (const section of selectedSections) {
 
 scene.add(normalHelpers);
 
+// Hide arrows by default
+normalHelpers.visible = false;
+
+// ========================================
+// 9. NORMAL ARROW KEYBOARD TOGGLE
+// ========================================
+
+window.addEventListener("keydown", (event) => {
+
+  // Ignore keyboard shortcuts while typing
+  const target = event.target;
+
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target.isContentEditable
+  ) {
+    return;
+  }
+
+  if (event.key.toLowerCase() === "n") {
+
+    normalHelpers.visible = !normalHelpers.visible;
+
+    console.log(
+      "Surface normal visualization:",
+      normalHelpers.visible ? "ON" : "OFF"
+    );
+  }
+});
+
 // Normal inspection output
 console.log("================================");
 console.log("SURFACE NORMAL INSPECTION");
 console.log("================================");
 
-console.log(
-  "Surface normal arrows:",
-  normalHelpers.children.length
-);
+console.log("Surface normal arrows:", arrowCount);
 
 console.log(
   "Normal arrows per section:",
@@ -191,10 +219,12 @@ console.log(
   selectedSections
 );
 
+console.log("Normal arrows initially hidden: true");
+console.log("Press N to toggle normal arrows.");
 console.log("================================");
 
 // ========================================
-// 9. ORBIT CONTROLS
+// 10. ORBIT CONTROLS
 // ========================================
 
 const controls = new OrbitControls(
@@ -210,7 +240,7 @@ controls.target.set(0, 2.5, 0);
 controls.update();
 
 // ========================================
-// 10. ANIMATION LOOP
+// 11. ANIMATION LOOP
 // ========================================
 
 function animate() {
@@ -225,7 +255,7 @@ function animate() {
 animate();
 
 // ========================================
-// 11. RESPONSIVE RESIZING
+// 12. RESPONSIVE RESIZING
 // ========================================
 
 function resizeRenderer() {
