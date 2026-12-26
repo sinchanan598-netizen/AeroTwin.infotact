@@ -3,17 +3,22 @@ import torch
 
 
 def generate_collocation_points(
-    number_of_points=5000,
+    count=5000,
     device="cpu"
 ):
     """
-    Generate random x, y, z, t coordinates.
+    Generate random space-time collocation points.
 
-    Coordinates are normalized between 0 and 1.
+    Inputs:
+        x, y, z: Normalized spatial coordinates [0, 1]
+        t: Normalized time coordinate [0, 1]
+
+    Output:
+        Tensor with shape (count, 4)
     """
 
     points = torch.rand(
-        number_of_points,
+        count,
         4,
         dtype=torch.float32,
         device=device
@@ -24,11 +29,16 @@ def generate_collocation_points(
 
 if __name__ == "__main__":
 
-    points = generate_collocation_points(5000)
+    DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-    print("Collocation points generated:", points.shape)
+    points = generate_collocation_points(
+        count=5000,
+        device=DEVICE
+    )
+
+    print("Collocation points generated successfully!")
+    print("Shape:", points.shape)
     print("First five points:")
     print(points[:5])
-
     print("Minimum:", points.min().item())
     print("Maximum:", points.max().item())

@@ -1,16 +1,30 @@
 
 import torch
 
-# Material properties
+# Illustrative turbine material properties
 THERMAL_CONDUCTIVITY = 20.0
 DENSITY = 8000.0
 SPECIFIC_HEAT = 500.0
-HEAT_SOURCE = 0.0
+
+# Physical reference scales
+LENGTH_SCALE = 0.1       # metres
+TIME_SCALE = 100.0       # seconds
+
+# Thermal diffusivity
+ALPHA_PHYSICAL = (
+    THERMAL_CONDUCTIVITY /
+    (DENSITY * SPECIFIC_HEAT)
+)
+
+# Dimensionless thermal diffusivity
+ALPHA_DIMENSIONLESS = (
+    ALPHA_PHYSICAL * TIME_SCALE /
+    (LENGTH_SCALE ** 2)
+)
 
 
 def heat_equation_residual(model, coordinates):
 
-    # Enable gradient calculation
     coordinates = (
         coordinates.clone()
         .detach()
@@ -19,7 +33,6 @@ def heat_equation_residual(model, coordinates):
 
     temperature = model(coordinates)
 
-    # First derivatives
     gradients = torch.autograd.grad(
         temperature,
         coordinates,
@@ -32,7 +45,6 @@ def heat_equation_residual(model, coordinates):
     dT_dz = gradients[:, 2:3]
     dT_dt = gradients[:, 3:4]
 
-    # Second derivatives
     d2T_dx2 = torch.autograd.grad(
         dT_dx,
         coordinates,
@@ -54,21 +66,16 @@ def heat_equation_residual(model, coordinates):
         create_graph=True
     )[0][:, 2:3]
 
-    # Laplacian
     laplacian = (
-        d2T_dx2 + d2T_dy2 + d2T_dz2
+        d2T_dx2 +
+        d2T_dy2 +
+        d2T_dz2
     )
 
-    # Thermal diffusivity
-    alpha = THERMAL_CONDUCTIVITY / (
-        DENSITY * SPECIFIC_HEAT
-    )
-
-    # Normalized heat equation residual
+    # Dimensionless transient heat equation
     residual = (
-        dT_dt
-        - alpha * laplacian
-        - HEAT_SOURCE / (DENSITY * SPECIFIC_HEAT)
+        dT_dt -
+        ALPHA_DIMENSIONLESS * laplacian
     )
 
     return residual
