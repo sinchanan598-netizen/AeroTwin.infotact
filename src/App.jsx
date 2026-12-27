@@ -1,4 +1,4 @@
-
+import PredictionChart from "./components/PredictionChart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -391,7 +391,10 @@ export default function App() {
           <span>SCROLL TO ZOOM</span>
           <span>RIGHT CLICK TO PAN</span>
         </div>
-      </main>
+            </main>
+
+      <PredictionChart />
+
     </div>
   );
 }
