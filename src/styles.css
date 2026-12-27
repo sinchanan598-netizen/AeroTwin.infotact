@@ -466,3 +466,113 @@ body {
     font-size: 10px;
   }
 }
+
+/* Temperature Analytics Chart */
+
+.prediction-card {
+  width: 100%;
+  margin-top: 25px;
+  padding: 24px;
+  background: #0d1b2a;
+  border: 1px solid #1e3449;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.prediction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.prediction-header h2 {
+  color: #ffffff;
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.prediction-header p {
+  color: #91a4b7;
+  margin: 0;
+  font-size: 13px;
+}
+
+.prediction-status {
+  color: #ffbd69;
+  background: #382719;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.prediction-legend {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 24px 0 12px;
+  color: #c4d2df;
+  font-size: 13px;
+}
+
+.prediction-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actual-dot,
+.predicted-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.actual-dot {
+  background: #00d9ff;
+}
+
+.predicted-dot {
+  background: #ff9633;
+}
+
+.prediction-chart {
+  width: 100%;
+  height: 260px;
+}
+
+.prediction-chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.prediction-axis {
+  display: flex;
+  justify-content: space-between;
+  color: #91a4b7;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.prediction-note {
+  color: #8295a8;
+  font-size: 11px;
+  margin: 18px 0 0;
+}
+
+@media (max-width: 600px) {
+  .prediction-card {
+    padding: 16px;
+  }
+
+  .prediction-chart {
+    height: 200px;
+  }
+
+  .prediction-legend {
+    gap: 12px;
+  }
+}
