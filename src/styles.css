@@ -9,12 +9,13 @@ body {
   font-family: Arial, sans-serif;
   background: #07111f;
   color: #eaf6ff;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .dashboard {
   width: 100%;
-  height: 100vh;
+  min-height: 100vh;
   background: #07111f;
 }
 
@@ -82,6 +83,7 @@ body {
 
 .visualization {
   height: calc(100vh - 76px);
+  min-height: 650px;
   position: relative;
   overflow: hidden;
 }
@@ -288,96 +290,6 @@ body {
   pointer-events: none;
 }
 
-@media (max-width: 900px) {
-  .graph-card {
-    width: 320px;
-  }
-
-  .temperature-panel {
-    width: 215px;
-  }
-
-  .stat-card {
-    width: 125px;
-  }
-}
-
-@media (max-width: 650px) {
-  body {
-    overflow: auto;
-  }
-
-  .dashboard {
-    min-height: 100vh;
-    height: auto;
-  }
-
-  .topbar {
-    padding: 0 12px;
-  }
-
-  .brand h2 {
-    font-size: 15px;
-  }
-
-  .brand p {
-    font-size: 7px;
-  }
-
-  .live-status {
-    font-size: 8px;
-  }
-
-  .visualization {
-    height: 900px;
-  }
-
-  .scene-heading {
-    left: 15px;
-    top: 20px;
-  }
-
-  .scene-heading h1 {
-    font-size: 22px;
-  }
-
-  .model-label {
-    top: 100px;
-    right: 15px;
-  }
-
-  .stats-row {
-    top: 140px;
-    right: 12px;
-  }
-
-  .stat-card {
-    width: 120px;
-    padding: 9px;
-  }
-
-  .stat-card strong {
-    font-size: 17px;
-  }
-
-  .temperature-panel {
-    right: 12px;
-    bottom: 220px;
-    width: 210px;
-  }
-
-  .graph-card {
-    left: 12px;
-    bottom: 15px;
-    width: min(350px, calc(100% - 24px));
-  }
-
-  .bottom-info {
-    display: none;
-  }
-}
-
-
 /* ACTUAL VS PREDICTED TEMPERATURE */
 
 .prediction-card {
@@ -451,7 +363,88 @@ body {
   overflow: visible;
 }
 
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 900px) {
+  .graph-card {
+    width: 320px;
+  }
+
+  .temperature-panel {
+    width: 215px;
+  }
+
+  .stat-card {
+    width: 125px;
+  }
+}
+
 @media (max-width: 650px) {
+  .topbar {
+    padding: 0 12px;
+  }
+
+  .brand h2 {
+    font-size: 15px;
+  }
+
+  .brand p {
+    font-size: 7px;
+  }
+
+  .live-status {
+    font-size: 8px;
+  }
+
+  .visualization {
+    height: 900px;
+    min-height: 900px;
+  }
+
+  .scene-heading {
+    left: 15px;
+    top: 20px;
+  }
+
+  .scene-heading h1 {
+    font-size: 22px;
+  }
+
+  .model-label {
+    top: 100px;
+    right: 15px;
+  }
+
+  .stats-row {
+    top: 140px;
+    right: 12px;
+  }
+
+  .stat-card {
+    width: 120px;
+    padding: 9px;
+  }
+
+  .stat-card strong {
+    font-size: 17px;
+  }
+
+  .temperature-panel {
+    right: 12px;
+    bottom: 220px;
+    width: 210px;
+  }
+
+  .graph-card {
+    left: 12px;
+    bottom: 15px;
+    width: min(350px, calc(100% - 24px));
+  }
+
+  .bottom-info {
+    display: none;
+  }
+
   .prediction-card {
     margin: 12px;
     padding: 15px;
@@ -466,113 +459,38 @@ body {
     font-size: 10px;
   }
 }
-
-/* Temperature Analytics Chart */
+/* PREDICTION CHART - COMPACT LEFT PANEL */
 
 .prediction-card {
-  width: 100%;
-  margin-top: 25px;
-  padding: 24px;
-  background: #0d1b2a;
-  border: 1px solid #1e3449;
-  border-radius: 14px;
-  box-sizing: border-box;
-}
-
-.prediction-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.prediction-header h2 {
-  color: #ffffff;
-  font-size: 20px;
-  margin: 0 0 8px;
-}
-
-.prediction-header p {
-  color: #91a4b7;
+  position: absolute;
+  left: 27px;
+  top: 125px;
+  width: 440px;
+  height: 270px;
   margin: 0;
-  font-size: 13px;
+  padding: 14px 18px;
+  z-index: 5;
+  overflow: hidden;
+  background: #08192a;
+  border: 1px solid #17435c;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
-.prediction-status {
-  color: #ffbd69;
-  background: #382719;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+.prediction-header h3 {
+  font-size: 15px;
+  margin-top: 5px;
 }
 
 .prediction-legend {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-  margin: 24px 0 12px;
-  color: #c4d2df;
-  font-size: 13px;
-}
-
-.prediction-legend span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.actual-dot,
-.predicted-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.actual-dot {
-  background: #00d9ff;
-}
-
-.predicted-dot {
-  background: #ff9633;
-}
-
-.prediction-chart {
-  width: 100%;
-  height: 260px;
-}
-
-.prediction-chart svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.prediction-axis {
-  display: flex;
-  justify-content: space-between;
-  color: #91a4b7;
-  font-size: 12px;
-  margin-top: 8px;
-}
-
-.prediction-note {
-  color: #8295a8;
+  margin-top: 12px;
+  gap: 14px;
   font-size: 11px;
-  margin: 18px 0 0;
 }
 
-@media (max-width: 600px) {
-  .prediction-card {
-    padding: 16px;
-  }
-
-  .prediction-chart {
-    height: 200px;
-  }
-
-  .prediction-legend {
-    gap: 12px;
-  }
+.prediction-svg {
+  display: block;
+  width: 100%;
+  height: 145px;
+  margin-top: 5px;
 }

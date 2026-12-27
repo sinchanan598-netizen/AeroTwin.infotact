@@ -393,7 +393,10 @@ export default function App() {
         </div>
             </main>
 
-      <PredictionChart />
+      <PredictionChart
+  temperature={temperature}
+  actualData={graphData}
+/>
 
     </div>
   );
