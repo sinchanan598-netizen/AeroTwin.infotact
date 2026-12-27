@@ -1,19 +1,22 @@
 
 import React from "react";
 
-const actualData = [520, 545, 570, 600, 625, 650, 675, 700, 725];
-
-const predictedData = [522, 542, 573, 597, 628, 647, 678, 697, 728];
-
-export default function PredictionChart() {
+export default function PredictionChart({ temperature, actualData }) {
   const width = 600;
   const height = 220;
+
+  // Illustrative comparison only; not actual PINN inference.
+  const offsets = [2, -3, 3, -2, 2, -3, 3, -2, 2];
+
+  const predictedData = actualData.map(
+    (value, index) => value + offsets[index % offsets.length]
+  );
 
   const getPoints = (data) =>
     data
       .map((value, index) => {
         const x = 45 + (index / (data.length - 1)) * 520;
-        const y = 180 - ((value - 450) / 350) * 145;
+        const y = 180 - ((value - 350) / 1050) * 145;
         return `${x},${y}`;
       })
       .join(" ");
@@ -30,13 +33,17 @@ export default function PredictionChart() {
 
       <div className="prediction-legend">
         <span><i className="actual-dot" /> Actual</span>
-        <span><i className="predicted-dot" /> PINN Predicted</span>
+        <span><i className="predicted-dot" /> Estimated (demo)</span>
         <span className="demo-label">DEMO DATA</span>
       </div>
 
+      <div className="prediction-reading">
+        Base Temperature: {temperature} K
+      </div>
+
       <svg viewBox={`0 0 ${width} ${height}`} className="prediction-svg">
-        {[450, 550, 650, 750].map((value) => {
-          const y = 180 - ((value - 450) / 350) * 145;
+        {[450, 700, 950, 1200].map((value) => {
+          const y = 180 - ((value - 350) / 1050) * 145;
 
           return (
             <g key={value}>
@@ -81,9 +88,8 @@ export default function PredictionChart() {
         />
 
         {actualData.map((value, index) => {
-          const [x, y] = getPoints(actualData)
-            .split(" ")[index]
-            .split(",");
+          const x = 45 + (index / (actualData.length - 1)) * 520;
+          const y = 180 - ((value - 350) / 1050) * 145;
 
           return (
             <circle
