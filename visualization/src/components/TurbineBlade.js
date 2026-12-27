@@ -1,5 +1,161 @@
 
 import * as THREE from "three";
+import {
+  MeshBVH,
+  ExtendedTriangle
+} from "three-mesh-bvh";
+
+// ========================================
+// 1. SELF-INTERSECTION VALIDATION
+// ========================================
+
+function validateSelfIntersections(geometry) {
+
+  console.log("========== SELF-INTERSECTION CHECK ==========");
+
+  if (!geometry.index) {
+    throw new Error("BVH validation requires indexed geometry.");
+  }
+
+  const boundsTree = new MeshBVH(geometry, {
+    indirect: true,
+    maxDepth: 40,
+    targetLeafSize: 8
+  });
+
+  const position = geometry.attributes.position;
+  const index = geometry.index;
+
+  const triangleCount = index.count / 3;
+
+  const queryTriangle = new ExtendedTriangle();
+  const queryBounds = new THREE.Box3();
+
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+
+  const intersections = [];
+  const sharedVertexContacts = [];
+
+  let candidatePairs = 0;
+
+  const tolerance = 1e-9;
+
+  function getVertexIds(triangleIndex) {
+    return [
+      index.getX(triangleIndex * 3),
+      index.getX(triangleIndex * 3 + 1),
+      index.getX(triangleIndex * 3 + 2)
+    ];
+  }
+
+  function sharesVertex(idsA, idsB) {
+    return idsA.some(id => idsB.includes(id));
+  }
+
+  for (let i = 0; i < triangleCount; i++) {
+
+    const idsA = getVertexIds(i);
+
+    a.fromBufferAttribute(position, idsA[0]);
+    b.fromBufferAttribute(position, idsA[1]);
+    c.fromBufferAttribute(position, idsA[2]);
+
+    queryTriangle.set(a, b, c);
+    queryTriangle.needsUpdate = true;
+
+    queryBounds.setFromPoints([a, b, c]);
+    queryBounds.expandByScalar(tolerance);
+
+    boundsTree.shapecast({
+
+      intersectsBounds: box =>
+        box.intersectsBox(queryBounds),
+
+      intersectsTriangle: (otherTriangle, bvhTriangleIndex) => {
+
+        // Map BVH index to original geometry triangle index.
+        const otherIndex =
+          boundsTree.resolveTriangleIndex(bvhTriangleIndex);
+
+        // Avoid duplicate pairs.
+        if (otherIndex <= i) {
+          return false;
+        }
+
+        candidatePairs++;
+
+        const idsB = getVertexIds(otherIndex);
+
+        // Refresh cached data for the BVH triangle.
+        // Test triangle intersection.
+        if (queryTriangle.intersectsTriangle(otherTriangle)) {
+
+          const result = {
+            triangleA: i,
+            triangleB: otherIndex
+          };
+
+          if (sharesVertex(idsA, idsB)) {
+            sharedVertexContacts.push(result);
+          } else {
+            intersections.push(result);
+          }
+        }
+
+        return false;
+      }
+    });
+  }
+
+  console.log("Triangles checked:", triangleCount);
+  console.log("Candidate pairs:", candidatePairs);
+
+  console.log(
+    "Non-shared-vertex intersection candidates:",
+    intersections.length
+  );
+
+  console.log(
+    "Shared-vertex intersection contacts:",
+    sharedVertexContacts.length
+  );
+
+  console.log(
+    "Potential intersection details:",
+    intersections
+  );
+
+  console.log(
+    "Shared-vertex contact details:",
+    sharedVertexContacts
+  );
+
+  if (
+    intersections.length === 0 &&
+    sharedVertexContacts.length === 0
+  ) {
+    console.log("No intersections detected by this test.");
+  } else {
+    console.warn(
+      "Intersection candidates require geometric inspection."
+    );
+  }
+
+  console.log("=============================================");
+
+  return {
+    triangleCount,
+    candidatePairs,
+    intersections,
+    sharedVertexContacts
+  };
+}
+
+// ========================================
+// 2. CREATE TURBINE BLADE
+// ========================================
 
 export function createTurbineBlade() {
 
@@ -11,7 +167,7 @@ export function createTurbineBlade() {
   const indices = [];
 
   // -------------------------------------
-  // 1. Generate NACA 0012 airfoil
+  // 2.1 Generate NACA 0012 airfoil
   // -------------------------------------
 
   function createAirfoil(chord) {
@@ -66,7 +222,7 @@ export function createTurbineBlade() {
   const ringSize = samples * 2;
 
   // -------------------------------------
-  // 2. Generate blade sections
+  // 2.2 Generate blade sections
   // -------------------------------------
 
   for (let j = 0; j <= stations; j++) {
@@ -74,10 +230,8 @@ export function createTurbineBlade() {
     const t = j / stations;
     const y = t * span;
 
-    // Blade taper
     const chord = 1.2 - 0.75 * t;
 
-    // Blade twist
     const twist = THREE.MathUtils.degToRad(
       20 * (1 - t)
     );
@@ -89,7 +243,6 @@ export function createTurbineBlade() {
       const x = point.x - chord * 0.25;
       const z = point.z;
 
-      // Apply twist
       const rotatedX =
         x * Math.cos(twist) +
         z * Math.sin(twist);
@@ -107,7 +260,7 @@ export function createTurbineBlade() {
   }
 
   // -------------------------------------
-  // 3. Connect blade sections
+  // 2.3 Connect blade sections
   // -------------------------------------
 
   for (let j = 0; j < stations; j++) {
@@ -128,7 +281,7 @@ export function createTurbineBlade() {
   }
 
   // -------------------------------------
-  // 4. Generate root and tip caps
+  // 2.4 Generate root and tip caps
   // -------------------------------------
 
   const rootContour = [];
@@ -160,7 +313,6 @@ export function createTurbineBlade() {
   const tipTriangles =
     THREE.ShapeUtils.triangulateShape(tipContour, []);
 
-  // Root cap
   for (const triangle of rootTriangles) {
 
     const [a, b, c] = triangle;
@@ -168,7 +320,6 @@ export function createTurbineBlade() {
     indices.push(a, c, b);
   }
 
-  // Tip cap
   const tipOffset = stations * ringSize;
 
   for (const triangle of tipTriangles) {
@@ -183,7 +334,7 @@ export function createTurbineBlade() {
   }
 
   // -------------------------------------
-  // 5. Create BufferGeometry
+  // 3. Create BufferGeometry
   // -------------------------------------
 
   const geometry = new THREE.BufferGeometry();
@@ -201,7 +352,7 @@ export function createTurbineBlade() {
   const position = geometry.attributes.position;
 
   // -------------------------------------
-  // 6. Face winding and area validation
+  // 4. Face winding and area validation
   // -------------------------------------
 
   const edgeMap = new Map();
@@ -258,7 +409,6 @@ export function createTurbineBlade() {
       });
     }
 
-    // Record directed edges
     const triangleEdges = [
       [a, b],
       [b, c],
@@ -281,7 +431,7 @@ export function createTurbineBlade() {
   }
 
   // -------------------------------------
-  // 7. Edge consistency validation
+  // 5. Edge consistency validation
   // -------------------------------------
 
   let boundaryEdges = 0;
@@ -305,7 +455,7 @@ export function createTurbineBlade() {
   }
 
   // -------------------------------------
-  // 8. Calculate signed mesh volume
+  // 6. Signed volume
   // -------------------------------------
 
   function calculateSignedVolume() {
@@ -338,7 +488,7 @@ export function createTurbineBlade() {
   const originalSignedVolume = calculateSignedVolume();
 
   // -------------------------------------
-  // 9. Correct global face orientation
+  // 7. Correct global face orientation
   // -------------------------------------
 
   let orientationCorrected = false;
@@ -347,7 +497,6 @@ export function createTurbineBlade() {
 
     const correctedIndices = geometry.index.array;
 
-    // Reverse every triangle's winding
     for (let i = 0; i < correctedIndices.length; i += 3) {
 
       const temp = correctedIndices[i + 1];
@@ -364,7 +513,6 @@ export function createTurbineBlade() {
     console.log("Face winding corrected: INWARD -> OUTWARD");
   }
 
-  // Recalculate volume after correction
   const correctedSignedVolume = calculateSignedVolume();
 
   let globalOrientation = "UNDETERMINED";
@@ -379,13 +527,20 @@ export function createTurbineBlade() {
   }
 
   // -------------------------------------
-  // 10. Generate vertex normals
+  // 8. Vertex normals
   // -------------------------------------
 
   geometry.computeVertexNormals();
 
   // -------------------------------------
-  // 11. Geometry diagnostics
+  // 9. Self-intersection validation
+  // -------------------------------------
+
+  const selfIntersectionResults =
+    validateSelfIntersections(geometry);
+
+  // -------------------------------------
+  // 10. Geometry diagnostics
   // -------------------------------------
 
   console.log("========== AEROTWIN BLADE ==========");
@@ -439,10 +594,15 @@ export function createTurbineBlade() {
 
   console.log("Global orientation:", globalOrientation);
 
+  console.log(
+    "Self-intersection results:",
+    selfIntersectionResults
+  );
+
   console.log("===================================");
 
   // -------------------------------------
-  // 12. Blade material
+  // 11. Material
   // -------------------------------------
 
   const material = new THREE.MeshStandardMaterial({
@@ -456,11 +616,10 @@ export function createTurbineBlade() {
     side: THREE.DoubleSide,
 
     flatShading: false
-
   });
 
   // -------------------------------------
-  // 13. Create blade mesh
+  // 12. Create blade mesh
   // -------------------------------------
 
   const blade = new THREE.Mesh(
