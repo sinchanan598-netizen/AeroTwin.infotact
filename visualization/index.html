@@ -1,28 +1,105 @@
+
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AeroTwin | 3D Visualization</title>
-  </head>
-  <body>
-    <div id="app">
-      <header class="topbar">
-        <h1>AeroTwin: Physics-Informed Neural Networks (PINNs)</h1>
-        <span>3D Engineering Visualization</span>
-      </header>
 
-      <main id="viewport">
-        <div class="model-info">
-          <h3>Model Information</h3>
-          <p>Model: <strong>Not configured</strong></p>
-          <p>Turbine Type: <strong>Pending confirmation</strong></p>
-          <p>Visualization: <strong>Ready</strong></p>
+<head>
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <meta
+    name="description"
+    content="AeroTwin - Interactive 3D Digital Twin Visualization with Physics-Informed Neural Networks."
+  />
+
+  <title>AeroTwin | Thermal Digital Twin Visualization</title>
+</head>
+
+<body>
+
+  <div id="app">
+
+    <!-- HEADER -->
+    <header class="topbar">
+
+      <div class="brand">
+        <h1>AeroTwin</h1>
+        <p>Physics-Informed Neural Network Platform</p>
+      </div>
+
+      <div class="header-right">
+        <span>3D Thermal Engineering Visualization</span>
+
+        <span class="system-status">
+          <span class="status-dot"></span>
+          Visualization Active
+        </span>
+      </div>
+
+    </header>
+
+
+    <!-- MAIN VIEWPORT -->
+    <main id="viewport">
+
+      <!-- MODEL INFORMATION -->
+      <section class="model-info">
+
+        <h3>Model Information</h3>
+
+        <div class="info-item">
+          <span>Project</span>
+          <strong>AeroTwin Digital Twin</strong>
         </div>
-      </main>
-    </div>
 
+        <div class="info-item">
+          <span>Model</span>
+          <strong>NACA 0012 Blade Prototype</strong>
+        </div>
+
+        <div class="info-item">
+          <span>Application</span>
+          <strong>Thermal Analysis</strong>
+        </div>
+
+        <div class="info-item">
+          <span>Geometry</span>
+          <strong>3D Procedural Prototype</strong>
+        </div>
+
+        <div class="info-item">
+          <span>PINN Status</span>
+          <strong class="status-pending">
+            Integration Pending
+          </strong>
+        </div>
+
+        <div class="info-item">
+          <span>Visualization</span>
+          <strong class="status-active">
+            Active
+          </strong>
+        </div>
+
+        <div class="info-item">
+          <span>Turbine Type</span>
+          <strong class="status-pending">
+            Pending Confirmation
+          </strong>
+        </div>
+
+      </section>
+
+    </main>
+
+
+    <!-- THREE.JS ENTRY POINT -->
     <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
 
+  </div>
+
+</body>
+</html>
