@@ -14,33 +14,38 @@ const viewport =
   document.querySelector("#app") ||
   document.body;
 
+if (viewport.clientWidth === 0 || viewport.clientHeight === 0) {
+  throw new Error("AeroTwin viewport has zero dimensions.");
+}
+
 // ========================================
 // 2. SCENE
 // ========================================
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101827);
+
+scene.background = new THREE.Color(0x0b1220);
 
 // ========================================
 // 3. CAMERA
 // ========================================
 
 const camera = new THREE.PerspectiveCamera(
-  50,
+  42,
   viewport.clientWidth / viewport.clientHeight,
   0.1,
-  1000
+  100
 );
 
-camera.position.set(9, 6, 9);
+camera.position.set(0, 4.5, 9);
 camera.lookAt(0, 2.5, 0);
-
 // ========================================
 // 4. RENDERER
 // ========================================
 
 const renderer = new THREE.WebGLRenderer({
-  antialias: true
+  antialias: true,
+  powerPreference: "high-performance"
 });
 
 renderer.setSize(
@@ -53,7 +58,12 @@ renderer.setPixelRatio(
 );
 
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 
 renderer.domElement.style.display = "block";
 renderer.domElement.style.width = "100%";
@@ -65,30 +75,55 @@ viewport.appendChild(renderer.domElement);
 // 5. LIGHTING
 // ========================================
 
+// Ambient lighting
 const ambientLight = new THREE.AmbientLight(
   0xffffff,
-  1.5
+  1.2
 );
 
 scene.add(ambientLight);
 
-const directionalLight = new THREE.DirectionalLight(
+// Main directional light
+const mainLight = new THREE.DirectionalLight(
   0xffffff,
-  2.5
+  3.0
 );
 
-directionalLight.position.set(5, 10, 7);
-directionalLight.castShadow = true;
+mainLight.position.set(6, 10, 8);
+mainLight.castShadow = true;
 
-scene.add(directionalLight);
+mainLight.shadow.mapSize.set(2048, 2048);
 
+mainLight.shadow.camera.left = -7;
+mainLight.shadow.camera.right = 7;
+mainLight.shadow.camera.top = 8;
+mainLight.shadow.camera.bottom = -7;
+
+mainLight.shadow.bias = -0.0002;
+mainLight.shadow.normalBias = 0.02;
+
+scene.add(mainLight);
+
+// Blue fill light
 const fillLight = new THREE.DirectionalLight(
   0x5599ff,
-  0.8
+  1.3
 );
 
-fillLight.position.set(-5, 4, -5);
+fillLight.position.set(-6, 4, -5);
+
 scene.add(fillLight);
+
+// Rim lighting
+const rimLight = new THREE.PointLight(
+  0x55b7ff,
+  25,
+  20
+);
+
+rimLight.position.set(0, 5, -5);
+
+scene.add(rimLight);
 
 // ========================================
 // 6. GRID AND AXES
@@ -98,12 +133,15 @@ const grid = new THREE.GridHelper(
   12,
   24,
   0x3987c9,
-  0x344256
+  0x263a52
 );
+
+grid.position.y = -0.03;
 
 scene.add(grid);
 
 const axes = new THREE.AxesHelper(3);
+
 scene.add(axes);
 
 // ========================================
@@ -112,10 +150,61 @@ scene.add(axes);
 
 const turbineBlade = createTurbineBlade();
 
+// Improve the blade material appearance.
+// Preserve the existing geometry and validation.
+
+if (turbineBlade.material) {
+
+  turbineBlade.material.color.set(0x9bbbd3);
+
+  turbineBlade.material.metalness = 0.75;
+
+  turbineBlade.material.roughness = 0.3;
+
+  turbineBlade.material.envMapIntensity = 1;
+
+  turbineBlade.material.needsUpdate = true;
+}
+
+turbineBlade.castShadow = true;
+turbineBlade.receiveShadow = true;
+
 scene.add(turbineBlade);
 
 // ========================================
-// 8. SURFACE NORMAL VISUALIZATION
+// 8. MODEL CENTERING AND FRAMING
+// ========================================
+
+const bladeBounds = new THREE.Box3().setFromObject(
+  turbineBlade
+);
+
+const bladeCenter = bladeBounds.getCenter(
+  new THREE.Vector3()
+);
+
+const bladeSize = bladeBounds.getSize(
+  new THREE.Vector3()
+);
+
+const bladeMaxDimension = Math.max(
+  bladeSize.x,
+  bladeSize.y,
+  bladeSize.z
+);
+
+const cameraDistance = bladeMaxDimension * 1.9;
+
+camera.position.set(
+  cameraDistance,
+  cameraDistance * 0.75,
+  cameraDistance
+);
+
+camera.lookAt(bladeCenter);
+
+// ========================================
+// 9. SURFACE NORMAL VISUALIZATION
 // ========================================
 
 const normalHelpers = new THREE.Group();
@@ -165,22 +254,21 @@ for (const section of selectedSections) {
     );
 
     normalHelpers.add(arrow);
+
     arrowCount++;
   }
 }
 
 scene.add(normalHelpers);
 
-// Hide arrows by default
 normalHelpers.visible = false;
 
 // ========================================
-// 9. NORMAL ARROW KEYBOARD TOGGLE
+// 10. NORMAL ARROW KEYBOARD TOGGLE
 // ========================================
 
 window.addEventListener("keydown", (event) => {
 
-  // Ignore keyboard shortcuts while typing
   const target = event.target;
 
   if (
@@ -202,29 +290,18 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
-// Normal inspection output
 console.log("================================");
-console.log("SURFACE NORMAL INSPECTION");
+console.log("AEROTWIN SURFACE NORMAL INSPECTION");
 console.log("================================");
 
-console.log("Surface normal arrows:", arrowCount);
-
-console.log(
-  "Normal arrows per section:",
-  arrowCount / selectedSections.length
-);
-
-console.log(
-  "Normal inspection sections:",
-  selectedSections
-);
-
-console.log("Normal arrows initially hidden: true");
+console.log("Normal arrows:", arrowCount);
+console.log("Sections:", selectedSections);
 console.log("Press N to toggle normal arrows.");
+
 console.log("================================");
 
 // ========================================
-// 10. ORBIT CONTROLS
+// 11. ORBIT CONTROLS
 // ========================================
 
 const controls = new OrbitControls(
@@ -235,12 +312,19 @@ const controls = new OrbitControls(
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 
-controls.target.set(0, 2.5, 0);
+controls.enableZoom = true;
+controls.enableRotate = true;
+controls.enablePan = true;
+
+controls.minDistance = 3;
+controls.maxDistance = 25;
+
+controls.target.copy(bladeCenter);
 
 controls.update();
 
 // ========================================
-// 11. ANIMATION LOOP
+// 12. ANIMATION LOOP
 // ========================================
 
 function animate() {
@@ -255,7 +339,7 @@ function animate() {
 animate();
 
 // ========================================
-// 12. RESPONSIVE RESIZING
+// 13. RESPONSIVE RESIZING
 // ========================================
 
 function resizeRenderer() {
@@ -268,6 +352,7 @@ function resizeRenderer() {
   }
 
   camera.aspect = width / height;
+
   camera.updateProjectionMatrix();
 
   renderer.setSize(width, height);
@@ -279,8 +364,12 @@ function resizeRenderer() {
 
 window.addEventListener("resize", resizeRenderer);
 
-const resizeObserver = new ResizeObserver(resizeRenderer);
+const resizeObserver = new ResizeObserver(
+  resizeRenderer
+);
 
 resizeObserver.observe(viewport);
 
-console.log("AeroTwin 3D visualization initialized successfully.");
+console.log(
+  "AeroTwin 3D visualization initialized successfully."
+);
