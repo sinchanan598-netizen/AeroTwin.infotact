@@ -1,3 +1,6 @@
+import BladeViewer from "./components/BladeViewer";
+// inside your returned JSX:
+<BladeViewer />
 import PredictionChart from "./components/PredictionChart";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
