@@ -1,34 +1,10 @@
+
+import React, { useMemo, useState } from "react";
 import PredictionChart from "./components/PredictionChart";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import TurbineViewer from "./components/TurbineViewer";
 import "./styles.css";
 
-function heatColor(temp) {
-  const stops = [
-    [400, "#164bff"],
-    [550, "#00cfff"],
-    [700, "#00e5a0"],
-    [850, "#ffe600"],
-    [1000, "#ff8500"],
-    [1200, "#ff1717"],
-  ];
-
-  for (let i = 0; i < stops.length - 1; i++) {
-    if (temp <= stops[i + 1][0]) {
-      const f = THREE.MathUtils.clamp(
-        (temp - stops[i][0]) / (stops[i + 1][0] - stops[i][0]),
-        0, 1
-      );
-      return new THREE.Color(stops[i][1]).lerp(
-        new THREE.Color(stops[i + 1][1]), f
-      );
-    }
-  }
-
-  return new THREE.Color("#ff1717");
-}
-
+// Synthetic temperature calculation for dashboard demonstration
 function bladeTemperature(base, u, v) {
   const leadingEdge = 100 * Math.exp(-Math.pow((u - 0.15) / 0.23, 2));
   const tipHeating = 220 * v;
@@ -37,99 +13,16 @@ function bladeTemperature(base, u, v) {
   return base + leadingEdge + tipHeating + centerHeating;
 }
 
-function createBlade(baseTemperature) {
-  const rows = 100;
-  const columns = 70;
-  const positions = [];
-  const colors = [];
-  const indices = [];
-
-  // Two surfaces of the airfoil blade
-  for (let side = 0; side < 2; side++) {
-    const offset = positions.length / 3;
-
-    for (let j = 0; j <= rows; j++) {
-      const v = j / rows;
-      const y = -1.3 + v * 2.6;
-      const chord = 1.55 * (1 - 0.30 * v);
-      const sweep = 0.28 * v;
-      const twist = 0.24 * v;
-
-      for (let i = 0; i <= columns; i++) {
-        const u = i / columns;
-
-        const thickness =
-          5 * 0.12 * chord *
-          (
-            0.2969 * Math.sqrt(Math.max(u, 0.0001)) -
-            0.1260 * u -
-            0.3516 * u * u +
-            0.2843 * u * u * u -
-            0.1015 * u * u * u * u
-          );
-
-        const x = (u - 0.5) * chord;
-        const z = side === 0 ? thickness : -thickness;
-
-        const rx = x * Math.cos(twist) - z * Math.sin(twist);
-        const rz = x * Math.sin(twist) + z * Math.cos(twist);
-
-        positions.push(rx + sweep, y, rz);
-
-        const temp = bladeTemperature(baseTemperature, u, v);
-        const color = heatColor(temp);
-
-        colors.push(color.r, color.g, color.b);
-      }
-    }
-
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < columns; i++) {
-        const a = offset + j * (columns + 1) + i;
-        const b = a + columns + 1;
-
-        if (side === 0) {
-          indices.push(a, b, a + 1, b, b + 1, a + 1);
-        } else {
-          indices.push(a, a + 1, b, b, a + 1, b + 1);
-        }
-      }
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3)
-  );
-
-  geometry.setAttribute(
-    "color",
-    new THREE.Float32BufferAttribute(colors, 3)
-  );
-
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    side: THREE.DoubleSide,
-    metalness: 0.2,
-    roughness: 0.38,
-  });
-
-  return new THREE.Mesh(geometry, material);
-}
-
 function TemperatureGraph({ data }) {
-  const points = data.map((value, i) => {
-    const x = 35 + (i / (data.length - 1)) * 290;
-    const min = 350;
-    const max = 1400;
-    const y = 125 - ((value - min) / (max - min)) * 95;
-    return `${x},${y}`;
-  }).join(" ");
+  const points = data
+    .map((value, i) => {
+      const x = 35 + (i / (data.length - 1)) * 290;
+      const min = 350;
+      const max = 1400;
+      const y = 125 - ((value - min) / (max - min)) * 95;
+      return `${x},${y}`;
+    })
+    .join(" ");
 
   return (
     <div className="graph-card">
@@ -145,7 +38,10 @@ function TemperatureGraph({ data }) {
         {[30, 65, 100, 135].map((y) => (
           <line
             key={y}
-            x1="35" y1={y} x2="325" y2={y}
+            x1="35"
+            y1={y}
+            x2="325"
+            y2={y}
             stroke="#284056"
             strokeDasharray="4 5"
           />
@@ -189,21 +85,32 @@ function TemperatureGraph({ data }) {
           );
         })}
 
-        <text x="35" y="153" fill="#8ca9bf" fontSize="10">ROOT</text>
-        <text x="325" y="153" fill="#8ca9bf" fontSize="10" textAnchor="end">TIP</text>
+        <text x="35" y="153" fill="#8ca9bf" fontSize="10">
+          ROOT
+        </text>
+        <text
+          x="325"
+          y="153"
+          fill="#8ca9bf"
+          fontSize="10"
+          textAnchor="end"
+        >
+          TIP
+        </text>
       </svg>
     </div>
   );
 }
 
 export default function App() {
-  const mountRef = useRef(null);
   const [temperature, setTemperature] = useState(520);
 
+  // Generate demonstration graph data
   const graphData = useMemo(
-    () => Array.from({ length: 9 }, (_, i) =>
-      bladeTemperature(temperature, 0.15, i / 8)
-    ),
+    () =>
+      Array.from({ length: 9 }, (_, i) =>
+        bladeTemperature(temperature, 0.15, i / 8)
+      ),
     [temperature]
   );
 
@@ -212,107 +119,6 @@ export default function App() {
   );
 
   const maximum = Math.round(Math.max(...graphData));
-
-  useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#07111f");
-
-    const camera = new THREE.PerspectiveCamera(
-      38,
-      container.clientWidth / container.clientHeight,
-      0.1,
-      100
-    );
-
-    camera.position.set(3.8, 1.2, 6.5);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
-    container.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 10;
-    controls.target.set(0, 0, 0);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 1.8));
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 3);
-    keyLight.position.set(3, 5, 5);
-    scene.add(keyLight);
-
-    const blueLight = new THREE.PointLight(0x00aaff, 35);
-    blueLight.position.set(-3, 1, 3);
-    scene.add(blueLight);
-
-    const warmLight = new THREE.PointLight(0xff6a22, 22);
-    warmLight.position.set(2, 2, -3);
-    scene.add(warmLight);
-
-    const blade = createBlade(temperature);
-    scene.add(blade);
-
-    // Metallic mounting root
-    const root = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.25, 0.31, 0.35, 48),
-      new THREE.MeshStandardMaterial({
-        color: "#8296a9",
-        metalness: 0.85,
-        roughness: 0.25,
-      })
-    );
-    root.position.y = -1.47;
-    scene.add(root);
-
-    const grid = new THREE.GridHelper(12, 32, 0x16415c, 0x10263a);
-    grid.position.y = -1.67;
-    scene.add(grid);
-
-    let animationId;
-
-    function animate() {
-      animationId = requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    function resize() {
-      const width = container.clientWidth;
-      const height = container.clientHeight;
-      if (!width || !height) return;
-
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-    }
-
-    window.addEventListener("resize", resize);
-
-    return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener("resize", resize);
-      controls.dispose();
-      blade.geometry.dispose();
-      blade.material.dispose();
-      root.geometry.dispose();
-      root.material.dispose();
-      grid.geometry.dispose();
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
-      }
-      renderer.dispose();
-    };
-  }, [temperature]);
 
   return (
     <div className="dashboard">
@@ -324,6 +130,7 @@ export default function App() {
             <p>PHYSICS INFORMED NEURAL NETWORKS</p>
           </div>
         </div>
+
         <div className="live-status">
           <span className="live-dot" />
           3D THERMAL VISUALIZATION
@@ -331,7 +138,10 @@ export default function App() {
       </header>
 
       <main className="visualization">
-        <div className="scene-container" ref={mountRef} />
+        {/* Member 4: Integrated turbine blade viewer */}
+        <div className="scene-container">
+          <TurbineViewer temperature={temperature} />
+        </div>
 
         <div className="scene-heading">
           <span>SIMULATION / 01</span>
@@ -348,6 +158,7 @@ export default function App() {
             <span>AVERAGE TEMPERATURE</span>
             <strong>{average} K</strong>
           </div>
+
           <div className="stat-card">
             <span>MAXIMUM TEMPERATURE</span>
             <strong className="hot-value">{maximum} K</strong>
@@ -391,13 +202,12 @@ export default function App() {
           <span>SCROLL TO ZOOM</span>
           <span>RIGHT CLICK TO PAN</span>
         </div>
-            </main>
+      </main>
 
       <PredictionChart
-  temperature={temperature}
-  actualData={graphData}
-/>
-
+        temperature={temperature}
+        actualData={graphData}
+      />
     </div>
   );
 }
