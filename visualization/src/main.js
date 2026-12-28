@@ -14,7 +14,7 @@ const viewport =
   document.querySelector("#app") ||
   document.body;
 
-if (viewport.clientWidth === 0 || viewport.clientHeight === 0) {
+if (!viewport.clientWidth || !viewport.clientHeight) {
   throw new Error("AeroTwin viewport has zero dimensions.");
 }
 
@@ -23,7 +23,6 @@ if (viewport.clientWidth === 0 || viewport.clientHeight === 0) {
 // ========================================
 
 const scene = new THREE.Scene();
-
 scene.background = new THREE.Color(0x0b1220);
 
 // ========================================
@@ -37,8 +36,6 @@ const camera = new THREE.PerspectiveCamera(
   100
 );
 
-camera.position.set(0, 4.5, 9);
-camera.lookAt(0, 2.5, 0);
 // ========================================
 // 4. RENDERER
 // ========================================
@@ -48,20 +45,13 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: "high-performance"
 });
 
-renderer.setSize(
-  viewport.clientWidth,
-  viewport.clientHeight
-);
-
-renderer.setPixelRatio(
-  Math.min(window.devicePixelRatio, 2)
-);
+renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
@@ -75,55 +65,20 @@ viewport.appendChild(renderer.domElement);
 // 5. LIGHTING
 // ========================================
 
-// Ambient lighting
-const ambientLight = new THREE.AmbientLight(
-  0xffffff,
-  1.2
-);
-
+const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
 scene.add(ambientLight);
 
-// Main directional light
-const mainLight = new THREE.DirectionalLight(
-  0xffffff,
-  3.0
-);
-
+const mainLight = new THREE.DirectionalLight(0xffffff, 2.5);
 mainLight.position.set(6, 10, 8);
 mainLight.castShadow = true;
-
 mainLight.shadow.mapSize.set(2048, 2048);
-
-mainLight.shadow.camera.left = -7;
-mainLight.shadow.camera.right = 7;
-mainLight.shadow.camera.top = 8;
-mainLight.shadow.camera.bottom = -7;
-
 mainLight.shadow.bias = -0.0002;
 mainLight.shadow.normalBias = 0.02;
-
 scene.add(mainLight);
 
-// Blue fill light
-const fillLight = new THREE.DirectionalLight(
-  0x5599ff,
-  1.3
-);
-
+const fillLight = new THREE.DirectionalLight(0x5599ff, 0.8);
 fillLight.position.set(-6, 4, -5);
-
 scene.add(fillLight);
-
-// Rim lighting
-const rimLight = new THREE.PointLight(
-  0x55b7ff,
-  25,
-  20
-);
-
-rimLight.position.set(0, 5, -5);
-
-scene.add(rimLight);
 
 // ========================================
 // 6. GRID AND AXES
@@ -132,39 +87,223 @@ scene.add(rimLight);
 const grid = new THREE.GridHelper(
   12,
   24,
-  0x3987c9,
-  0x263a52
+  0x263a52,
+  0x18283b
 );
 
 grid.position.y = -0.03;
+grid.material.transparent = true;
+grid.material.opacity = 0.35;
 
 scene.add(grid);
 
+// Keep axes hidden during the main demonstration.
 const axes = new THREE.AxesHelper(3);
-
+axes.visible = false;
 scene.add(axes);
 
 // ========================================
-// 7. TURBINE BLADE
+// 7. CREATE TURBINE BLADE
 // ========================================
 
 const turbineBlade = createTurbineBlade();
+const geometry = turbineBlade.geometry;
+const positions = geometry.attributes.position;
 
-// Improve the blade material appearance.
-// Preserve the existing geometry and validation.
+geometry.computeBoundingBox();
 
-if (turbineBlade.material) {
+const bladeBounds = geometry.boundingBox;
 
-  turbineBlade.material.color.set(0x9bbbd3);
+const bladeSize = bladeBounds.getSize(
+  new THREE.Vector3()
+);
 
-  turbineBlade.material.metalness = 0.75;
+const bladeCenter = bladeBounds.getCenter(
+  new THREE.Vector3()
+);
 
-  turbineBlade.material.roughness = 0.3;
-
-  turbineBlade.material.envMapIntensity = 1;
-
-  turbineBlade.material.needsUpdate = true;
+if (bladeSize.x === 0 || bladeSize.y === 0) {
+  throw new Error("Invalid turbine blade dimensions.");
 }
+
+// ========================================
+// 8. TEMPERATURE CONFIGURATION
+// ========================================
+
+// Synthetic demonstration data only.
+// These are NOT actual PINN predictions.
+
+const MIN_TEMPERATURE = 300;
+const MAX_TEMPERATURE = 900;
+
+const temperatureValues = new Float32Array(positions.count);
+const colorValues = new Float32Array(positions.count * 3);
+
+// ========================================
+// 9. HEATMAP COLOR GRADIENT
+// ========================================
+
+const colorStops = [
+  { value: 0.00, color: new THREE.Color(0x0000ff) },
+  { value: 0.25, color: new THREE.Color(0x00bfff) },
+  { value: 0.50, color: new THREE.Color(0x00ff66) },
+  { value: 0.75, color: new THREE.Color(0xffff00) },
+  { value: 1.00, color: new THREE.Color(0xff0000) }
+];
+
+function getHeatmapColor(value) {
+
+  const normalized = THREE.MathUtils.clamp(value, 0, 1);
+
+  for (let i = 0; i < colorStops.length - 1; i++) {
+
+    const current = colorStops[i];
+    const next = colorStops[i + 1];
+
+    if (normalized <= next.value) {
+
+      const localValue =
+        (normalized - current.value) /
+        (next.value - current.value);
+
+      return current.color.clone().lerp(
+        next.color,
+        localValue
+      );
+    }
+  }
+
+  return colorStops[colorStops.length - 1].color.clone();
+}
+
+// ========================================
+// 10. GENERATE TEMPERATURE DATA
+// ========================================
+
+for (let i = 0; i < positions.count; i++) {
+
+  const x = positions.getX(i);
+  const y = positions.getY(i);
+
+  const spanPosition = THREE.MathUtils.clamp(
+    (y - bladeBounds.min.y) / bladeSize.y,
+    0,
+    1
+  );
+
+  const chordPosition = THREE.MathUtils.clamp(
+    (x - bladeBounds.min.x) / bladeSize.x,
+    0,
+    1
+  );
+
+  // Synthetic temperature distribution.
+  const chordEffect = Math.sin(
+    chordPosition * Math.PI
+  );
+
+  const normalizedTemperature = THREE.MathUtils.clamp(
+    0.10 +
+    0.65 * spanPosition +
+    0.25 * chordEffect,
+    0,
+    1
+  );
+
+  const temperature =
+    MIN_TEMPERATURE +
+    normalizedTemperature *
+    (MAX_TEMPERATURE - MIN_TEMPERATURE);
+
+  temperatureValues[i] = temperature;
+
+  const color = getHeatmapColor(normalizedTemperature);
+
+  colorValues[i * 3] = color.r;
+  colorValues[i * 3 + 1] = color.g;
+  colorValues[i * 3 + 2] = color.b;
+}
+
+// ========================================
+// 11. ATTACH DATA TO GEOMETRY
+// ========================================
+
+geometry.setAttribute(
+  "temperature",
+  new THREE.BufferAttribute(temperatureValues, 1)
+);
+
+geometry.setAttribute(
+  "color",
+  new THREE.BufferAttribute(colorValues, 3)
+);
+
+// ========================================
+// 12. HEATMAP DEBUG CHECK
+// ========================================
+
+let minimumTemperature = Infinity;
+let maximumTemperature = -Infinity;
+
+for (let i = 0; i < temperatureValues.length; i++) {
+  minimumTemperature = Math.min(
+    minimumTemperature,
+    temperatureValues[i]
+  );
+
+  maximumTemperature = Math.max(
+    maximumTemperature,
+    temperatureValues[i]
+  );
+}
+
+console.log("========== HEATMAP DEBUG ==========");
+
+console.log("Vertex count:", positions.count);
+
+console.log("Color attribute count:", geometry.attributes.color.count);
+
+console.log(
+  "Temperature attribute count:",
+  geometry.attributes.temperature.count
+);
+
+console.log(
+  "First vertex RGB:",
+  geometry.attributes.color.getX(0),
+  geometry.attributes.color.getY(0),
+  geometry.attributes.color.getZ(0)
+);
+
+const lastVertex = positions.count - 1;
+
+console.log(
+  "Last vertex RGB:",
+  geometry.attributes.color.getX(lastVertex),
+  geometry.attributes.color.getY(lastVertex),
+  geometry.attributes.color.getZ(lastVertex)
+);
+
+console.log(
+  "Temperature range:",
+  minimumTemperature,
+  maximumTemperature
+);
+
+console.log("===================================");
+
+// ========================================
+// 13. HEATMAP MATERIAL
+// ========================================
+
+const heatmapMaterial = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  vertexColors: true,
+  side: THREE.DoubleSide,
+  toneMapped: false
+});
+
+turbineBlade.material = heatmapMaterial;
 
 turbineBlade.castShadow = true;
 turbineBlade.receiveShadow = true;
@@ -172,46 +311,78 @@ turbineBlade.receiveShadow = true;
 scene.add(turbineBlade);
 
 // ========================================
-// 8. MODEL CENTERING AND FRAMING
+// 14. TEMPERATURE LEGEND
 // ========================================
 
-const bladeBounds = new THREE.Box3().setFromObject(
-  turbineBlade
-);
+const legend = document.createElement("div");
 
-const bladeCenter = bladeBounds.getCenter(
-  new THREE.Vector3()
-);
+legend.innerHTML = `
+  <div style="
+    font-size:15px;
+    font-weight:700;
+    color:#60baff;
+    margin-bottom:5px;
+  ">
+    Temperature Heatmap
+  </div>
 
-const bladeSize = bladeBounds.getSize(
-  new THREE.Vector3()
-);
+  <div style="
+    font-size:11px;
+    color:#f4c76b;
+    margin-bottom:12px;
+  ">
+    DEMONSTRATION DATA - NOT PINN OUTPUT
+  </div>
 
-const bladeMaxDimension = Math.max(
-  bladeSize.x,
-  bladeSize.y,
-  bladeSize.z
-);
+  <div style="
+    height:14px;
+    border-radius:5px;
+    background:linear-gradient(
+      to right,
+      blue,
+      deepskyblue,
+      lime,
+      yellow,
+      red
+    );
+  "></div>
 
-const cameraDistance = bladeMaxDimension * 1.9;
+  <div style="
+    display:flex;
+    justify-content:space-between;
+    margin-top:6px;
+    font-size:11px;
+    color:#e5edf8;
+  ">
+    <span>300 K</span>
+    <span>600 K</span>
+    <span>900 K</span>
+  </div>
+`;
 
-camera.position.set(
-  cameraDistance,
-  cameraDistance * 0.75,
-  cameraDistance
-);
+Object.assign(legend.style, {
+  position: "absolute",
+  right: "18px",
+  bottom: "18px",
+  width: "260px",
+  padding: "15px",
+  background: "rgba(19,34,55,0.95)",
+  border: "1px solid #344e6d",
+  borderRadius: "10px",
+  zIndex: "3",
+  boxShadow: "0 8px 25px rgba(0,0,0,0.3)",
+  pointerEvents: "none",
+  fontFamily: "Segoe UI, Arial, sans-serif"
+});
 
-camera.lookAt(bladeCenter);
+viewport.appendChild(legend);
 
 // ========================================
-// 9. SURFACE NORMAL VISUALIZATION
+// 15. SURFACE NORMAL VISUALIZATION
 // ========================================
 
 const normalHelpers = new THREE.Group();
 
-const geometry = turbineBlade.geometry;
-
-const positions = geometry.attributes.position;
 const normals = geometry.attributes.normal;
 
 const stations = 30;
@@ -228,9 +399,7 @@ for (const section of selectedSections) {
 
     const vertexIndex = section * ringSize + i;
 
-    if (vertexIndex >= positions.count) {
-      continue;
-    }
+    if (vertexIndex >= positions.count) continue;
 
     const origin = new THREE.Vector3(
       positions.getX(vertexIndex),
@@ -254,17 +423,15 @@ for (const section of selectedSections) {
     );
 
     normalHelpers.add(arrow);
-
     arrowCount++;
   }
 }
 
 scene.add(normalHelpers);
-
 normalHelpers.visible = false;
 
 // ========================================
-// 10. NORMAL ARROW KEYBOARD TOGGLE
+// 16. KEYBOARD CONTROLS
 // ========================================
 
 window.addEventListener("keydown", (event) => {
@@ -284,24 +451,14 @@ window.addEventListener("keydown", (event) => {
     normalHelpers.visible = !normalHelpers.visible;
 
     console.log(
-      "Surface normal visualization:",
+      "Surface normals:",
       normalHelpers.visible ? "ON" : "OFF"
     );
   }
 });
 
-console.log("================================");
-console.log("AEROTWIN SURFACE NORMAL INSPECTION");
-console.log("================================");
-
-console.log("Normal arrows:", arrowCount);
-console.log("Sections:", selectedSections);
-console.log("Press N to toggle normal arrows.");
-
-console.log("================================");
-
 // ========================================
-// 11. ORBIT CONTROLS
+// 17. ORBIT CONTROLS
 // ========================================
 
 const controls = new OrbitControls(
@@ -321,10 +478,19 @@ controls.maxDistance = 25;
 
 controls.target.copy(bladeCenter);
 
+const cameraDistance = bladeSize.y * 1.8;
+
+camera.position.set(
+  bladeCenter.x,
+  bladeCenter.y + 2,
+  bladeCenter.z + cameraDistance
+);
+
+camera.lookAt(bladeCenter);
 controls.update();
 
 // ========================================
-// 12. ANIMATION LOOP
+// 18. ANIMATION LOOP
 // ========================================
 
 function animate() {
@@ -339,7 +505,7 @@ function animate() {
 animate();
 
 // ========================================
-// 13. RESPONSIVE RESIZING
+// 19. RESPONSIVE RESIZING
 // ========================================
 
 function resizeRenderer() {
@@ -347,12 +513,9 @@ function resizeRenderer() {
   const width = viewport.clientWidth;
   const height = viewport.clientHeight;
 
-  if (width === 0 || height === 0) {
-    return;
-  }
+  if (!width || !height) return;
 
   camera.aspect = width / height;
-
   camera.updateProjectionMatrix();
 
   renderer.setSize(width, height);
@@ -364,12 +527,18 @@ function resizeRenderer() {
 
 window.addEventListener("resize", resizeRenderer);
 
-const resizeObserver = new ResizeObserver(
-  resizeRenderer
-);
-
+const resizeObserver = new ResizeObserver(resizeRenderer);
 resizeObserver.observe(viewport);
 
-console.log(
-  "AeroTwin 3D visualization initialized successfully."
-);
+// ========================================
+// 20. FINAL STATUS
+// ========================================
+
+console.log("========== AEROTWIN STATUS ==========");
+
+console.log("Heatmap: ACTIVE");
+console.log("Data source: SYNTHETIC DEMONSTRATION DATA");
+console.log("Normal arrows:", arrowCount);
+console.log("Press N to toggle surface normals.");
+
+console.log("=====================================");
