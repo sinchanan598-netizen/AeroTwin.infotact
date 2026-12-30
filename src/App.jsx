@@ -1,7 +1,5 @@
-import BladeViewer from "./components/BladeViewer";
-// inside your returned JSX:
-<BladeViewer />
 import PredictionChart from "./components/PredictionChart";
+import HeatPlayback from "./components/HeatPlayback";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -202,6 +200,7 @@ function TemperatureGraph({ data }) {
 export default function App() {
   const mountRef = useRef(null);
   const [temperature, setTemperature] = useState(520);
+  const [bladeGeometry, setBladeGeometry] = useState(null);
 
   const graphData = useMemo(
     () => Array.from({ length: 9 }, (_, i) =>
@@ -263,6 +262,7 @@ export default function App() {
 
     const blade = createBlade(temperature);
     scene.add(blade);
+    setBladeGeometry(blade.geometry);
 
     // Metallic mounting root
     const root = new THREE.Mesh(
@@ -394,13 +394,25 @@ export default function App() {
           <span>SCROLL TO ZOOM</span>
           <span>RIGHT CLICK TO PAN</span>
         </div>
-            </main>
+
+        <div
+          style={{
+            position: "absolute",
+            bottom: 50,
+            left: "32%",
+            width: "36%",
+            color: "white",
+            zIndex: 5,
+          }}
+        >
+          <HeatPlayback geometry={bladeGeometry} />
+        </div>
+      </main>
 
       <PredictionChart
-  temperature={temperature}
-  actualData={graphData}
-/>
-
+        temperature={temperature}
+        actualData={graphData}
+      />
     </div>
   );
 }
