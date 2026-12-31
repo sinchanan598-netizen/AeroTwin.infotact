@@ -1,8 +1,8 @@
-.dashboard { padding-left: 200px; }
+.dashboard { padding-left: 240px; }
 
 .sidebar {
-  position: fixed; top: 0; bottom: 0; left: 0; width: 200px; z-index: 30;
-  box-sizing: border-box; padding: 110px 12px;
+  position: fixed; top: 0; bottom: 0; left: 0; width: 240px; z-index: 30;
+  box-sizing: border-box; padding: 16px 12px;
   display: flex; flex-direction: column; gap: 8px;
   background: #0a1626; border-right: 1px solid #1b3a52;
 }
@@ -15,7 +15,7 @@
 
 /* Covers the 3D view, which stays loaded underneath */
 .page {
-  position: fixed; top: 90px; left: 200px; right: 0; bottom: 0; z-index: 20;
+  position: fixed; top: 90px; left: 240px; right: 0; bottom: 0; z-index: 20;
   overflow: auto; padding: 24px; box-sizing: border-box;
   background: #07111f; color: white;
 }
@@ -24,3 +24,10 @@
   max-width: 720px; margin-bottom: 24px !important;
 }
 .page img { display: block; width: 100%; background: white; border-radius: 8px; }
+.sidebar .brand { margin-bottom: 28px; }
+.sidebar .brand h2 { font-size: 18px; margin: 0; }
+.sidebar .brand p { font-size: 9px; letter-spacing: 1px; margin: 4px 0 0; }
+.topbar { justify-content: flex-end !important; }
+.about p { line-height: 1.6; color: #b8d0e0; margin: 0; }
+.about h2 { font-size: 18px; margin: 0; color: #00cfff; }
+.about pre { margin-bottom: 8px !important; padding: 12px; white-space: pre-wrap; background: #0d2035; border-radius: 8px; }
