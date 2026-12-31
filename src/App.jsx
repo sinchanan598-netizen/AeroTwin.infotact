@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import "./styles.css";
+import "./layout.css";
 
 function heatColor(temp) {
   const stops = [
@@ -199,6 +200,7 @@ function TemperatureGraph({ data }) {
 
 export default function App() {
   const mountRef = useRef(null);
+  const [page, setPage] = useState("3D Blade");
   const [temperature, setTemperature] = useState(520);
   const [bladeGeometry, setBladeGeometry] = useState(null);
 
@@ -319,6 +321,18 @@ export default function App() {
 
   return (
     <div className="dashboard">
+      <nav className="sidebar">
+        {["3D Blade", "Thermal Analytics", "Model Performance"].map((name) => (
+          <button
+            key={name}
+            className={page === name ? "active" : ""}
+            onClick={() => setPage(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </nav>
+
       <header className="topbar">
         <div className="brand">
           <div className="brand-icon">A</div>
@@ -344,17 +358,6 @@ export default function App() {
 
         <div className="model-label">
           <span className="live-dot" /> 3D MODEL ACTIVE
-        </div>
-
-        <div className="stats-row">
-          <div className="stat-card">
-            <span>AVERAGE TEMPERATURE</span>
-            <strong>{average} K</strong>
-          </div>
-          <div className="stat-card">
-            <span>MAXIMUM TEMPERATURE</span>
-            <strong className="hot-value">{maximum} K</strong>
-          </div>
         </div>
 
         <div className="temperature-panel">
@@ -387,8 +390,6 @@ export default function App() {
           </div>
         </div>
 
-        <TemperatureGraph data={graphData} />
-
         <div className="bottom-info">
           <span>DRAG TO ROTATE</span>
           <span>SCROLL TO ZOOM</span>
@@ -409,10 +410,32 @@ export default function App() {
         </div>
       </main>
 
-      <PredictionChart
-        temperature={temperature}
-        actualData={graphData}
-      />
+      {page === "Thermal Analytics" && (
+        <section className="page">
+          <h1>Thermal Analytics (demo formula)</h1>
+        <div className="stats-row">
+          <div className="stat-card">
+            <span>AVERAGE TEMPERATURE</span>
+            <strong>{average} K</strong>
+          </div>
+          <div className="stat-card">
+            <span>MAXIMUM TEMPERATURE</span>
+            <strong className="hot-value">{maximum} K</strong>
+          </div>
+        </div>
+          <TemperatureGraph data={graphData} />
+        </section>
+      )}
+
+      {page === "Model Performance" && (
+        <section className="page">
+          <h1>Model Performance</h1>
+          <h3>Inverse discovery: diffusivity estimate (PINN, mock data)</h3>
+          <img src="/convergence.png" alt="Diffusivity convergence graph" />
+          <PredictionChart temperature={temperature} actualData={graphData} />
+        </section>
+      )}
+
     </div>
   );
 }

@@ -1,0 +1,26 @@
+.dashboard { padding-left: 200px; }
+
+.sidebar {
+  position: fixed; top: 0; bottom: 0; left: 0; width: 200px; z-index: 30;
+  box-sizing: border-box; padding: 110px 12px;
+  display: flex; flex-direction: column; gap: 8px;
+  background: #0a1626; border-right: 1px solid #1b3a52;
+}
+.sidebar button {
+  padding: 12px; text-align: left; cursor: pointer;
+  color: #b8d0e0; background: transparent;
+  border: 1px solid transparent; border-radius: 8px;
+}
+.sidebar button.active { background: #0d3350; border-color: #00cfff; color: white; }
+
+/* Covers the 3D view, which stays loaded underneath */
+.page {
+  position: fixed; top: 90px; left: 200px; right: 0; bottom: 0; z-index: 20;
+  overflow: auto; padding: 24px; box-sizing: border-box;
+  background: #07111f; color: white;
+}
+.page > * {
+  position: static !important; transform: none !important;
+  max-width: 720px; margin-bottom: 24px !important;
+}
+.page img { display: block; width: 100%; background: white; border-radius: 8px; }
