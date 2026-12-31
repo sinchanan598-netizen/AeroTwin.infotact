@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import "./styles.css";
 import "./layout.css";
+import About from "./components/About";
 
 function heatColor(temp) {
   const stops = [
@@ -322,7 +323,14 @@ export default function App() {
   return (
     <div className="dashboard">
       <nav className="sidebar">
-        {["3D Blade", "Thermal Analytics", "Model Performance"].map((name) => (
+        <div className="brand">
+          <div className="brand-icon">A</div>
+          <div>
+            <h2>AEROTWIN</h2>
+            <p>PHYSICS INFORMED NEURAL NETWORKS</p>
+          </div>
+        </div>
+        {["3D Blade", "Thermal Analytics", "Model Performance", "About"].map((name) => (
           <button
             key={name}
             className={page === name ? "active" : ""}
@@ -334,13 +342,6 @@ export default function App() {
       </nav>
 
       <header className="topbar">
-        <div className="brand">
-          <div className="brand-icon">A</div>
-          <div>
-            <h2>AEROTWIN</h2>
-            <p>PHYSICS INFORMED NEURAL NETWORKS</p>
-          </div>
-        </div>
         <div className="live-status">
           <span className="live-dot" />
           3D THERMAL VISUALIZATION
@@ -409,6 +410,8 @@ export default function App() {
           <HeatPlayback geometry={bladeGeometry} />
         </div>
       </main>
+
+      {page === "About" && <About />}
 
       {page === "Thermal Analytics" && (
         <section className="page">
