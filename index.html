@@ -1,13 +1,371 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AeroTwin Dashboard</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeroTwin</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#040a14;color:#b9cde4;font:11px "Segoe UI",Arial,sans-serif;overflow:hidden}
+#app{width:1323px;height:690px;position:relative;transform-origin:0 0}
+.box{position:absolute;background:rgba(9,19,36,.88);border:1px solid #142b49;border-radius:8px}
+button{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+h2{font-size:10px;color:#6f8cab;font-weight:600;margin:14px 0 6px;border-top:1px solid #142b49;padding-top:10px}
+.i{display:block;width:100%;text-align:left;padding:7px 8px;border-radius:5px}
+.i.on{background:#0e2c4d;color:#4fc0ff}
+.r{display:flex;justify-content:space-between;padding:6px 0}
+#view{left:194px;top:52px;width:927px;height:541px;overflow:hidden}
+canvas{display:block}
+#legend{position:absolute;left:20px;top:92px;pointer-events:none}
+#bar{width:14px;height:140px;margin-top:8px;background:linear-gradient(#f22,#fd0,#3e8,#0cf,#24f)}
+#tabs{position:absolute;left:18px;top:38px;display:flex;gap:6px}
+#tabs button{padding:5px 14px;border-radius:5px;border:1px solid transparent}
+#tabs button.on{border-color:#1e90ff;background:#0e2c4d;color:#fff}
+.m{position:absolute;top:473px;width:156px;height:73px;padding:12px 14px}
+.m b{display:block;font-size:22px;color:#fff;margin-top:6px}
+input[type=range]{width:100%;accent-color:#1ecbff}
+.tool{width:36px;height:34px;border:1px solid #142b49;border-radius:6px;font-size:16px;margin-right:9px}
+.i{padding:5px 8px}
+h2{margin:8px 0 3px;padding-top:7px}
+.m:hover{border-color:#27d8ff;box-shadow:0 0 14px #1ecbff66}
+.tool:hover{border-color:#1e90ff;background:#0e2c4d}
+</style>
+</head>
+<body><div id="app">
+<div class="box" style="left:5px;top:5px;width:177px;height:581px;padding:12px">
+SIMULATION PROJECT<div style="font-size:13px;color:#fff;margin-top:8px">Turbofan_Engine_v7</div>
+<h2>PHYSICS</h2><button class="i on" id="bEngine">⚙ Computational Fluid Dynamics</button><button class="i">✦ Structural Mechanics ✓</button><button class="i">🌡 Thermal Analysis ✓</button><button class="i">♪ Acoustics ✓</button><button class="i">⚡ Electromagnetics ✓</button>
+<h2>SETUP</h2><button class="i">Materials</button><button class="i">Boundary Conditions</button><button class="i">Mesh</button><button class="i">Solver Settings</button><button class="i">Monitors</button>
+<h2>RESULTS</h2><button class="i" id="bBlade">Turbine Blade Heat</button><button class="i">Summary</button><button class="i">Data Explorer</button><button class="i">Reports</button></div>
+<div style="position:absolute;left:194px;top:7px"><button class="tool">⬡</button><button class="tool">◎</button><button class="tool">∿</button><button class="tool">⊕</button><button class="tool">⌘</button><button class="tool">⚙</button><button class="tool">☊</button><button class="tool">▦</button><button class="tool">∞</button><button class="tool">▥</button><button class="tool">◉</button><button class="tool">⌄</button></div>
+<section id="view" class="box">
+<div id="legend"><span id="lname">Velocity</span><div id="bar"></div></div>
+<div style="position:absolute;left:20px;top:14px">MULTI-PHYSICS OVERVIEW</div>
+<div id="tabs"><button data-f="vel" class="on">CFD</button><button data-f="stress">STRUCTURAL</button><button data-f="temp">THERMAL</button><button data-f="acou">ACOUSTIC</button></div></section>
+<div class="box m" style="left:211px">PRESSURE DROP<b >2.31 <small>kPa</small></b></div><div class="box m" style="left:376px">THRUST<b >128.4 <small>kN</small></b></div><div class="box m" style="left:551px">EFFICIENCY<b >89.7 <small>%</small></b></div><div class="box m" style="left:734px">MAX TEMPERATURE<b >1,482 <small>K</small></b></div><div class="box m" style="left:905px">MASS FLOW<b >54.3 <small>kg/s</small></b></div>
+<div class="box" style="left:980px;top:62px;width:131px;height:300px;padding:10px">SIMULATION STATUS<div style="color:#fd0;margin:6px 0">● SAMPLE DATA</div><div style="color:#4fc0ff">SOLVER</div><div class="r">OpenFOAM<span>v2312</span></div><div class="r">CORES<span>2048</span></div><div class="r">ELAPSED TIME<span>02:47:13</span></div><div class="r">ITERATIONS<span>12,540</span></div><div class="r">CONVERGENCE<span>1.2e-06</span></div>
+<svg width="110" height="80" viewBox="0 0 110 70"><polyline points="0,8 2,13 4,17 7,18 9,22 11,26 13,26 15,29 18,33 20,33 22,36 24,38 26,38 29,40 31,43 33,42 35,44 37,47 40,46 42,48 44,50 46,48 48,50 51,52 53,51 55,52 57,54 59,52 62,54 64,55 66,54 68,55 70,57 73,55 75,56 77,58 79,56 81,57 84,59 86,57 88,58 90,59 92,57 95,59 97,60 99,58 101,59 103,60 106,58 108,59 110,61" fill="none" stroke="#2f9bff" stroke-width="1.5"/></svg>
+<div hidden><span id="cBase"></span><span id="cMax"></span><span id="cAvg"></span><span id="cTime"></span><canvas id="plot" width="200" height="110"></canvas></div></div>
+<div class="box" style="left:1132px;top:26px;width:186px;height:510px;padding:12px;overflow:auto">SCENE EXPLORER<div style="margin-top:14px">⌄ Turbofan_Engine_v7</div>
+<div class="r" style="padding-left:14px">› Geometry<span>👁</span></div><div class="r" style="padding-left:14px">› Mesh<span>👁</span></div><div class="r" style="padding-left:14px">› Regions<span>👁</span></div><div class="r" style="padding-left:14px">› Boundary Conditions<span>👁</span></div><div class="r" style="padding-left:14px">› Monitors<span>👁</span></div><div class="r" style="padding-left:14px">› Results<span>👁</span></div>
+<h2>RESULT FIELDS</h2><label class="r"><span>Pressure</span><input type="radio" name="f" data-t="pres" ></label><label class="r"><span>Velocity</span><input type="radio" name="f" data-t="vel" checked></label><label class="r"><span>Temperature</span><input type="radio" name="f" data-t="temp" ></label><label class="r"><span>Turbulence (k)</span><input type="radio" name="f" data-t="turb"></label><label class="r"><span>Wall Shear Stress</span><input type="radio" name="f" data-t="shear"></label><label class="r"><span>Mach Number</span><input type="radio" name="f" data-t="mach"></label>
+<h2>BLADE CONTROLS</h2>Base temperature<input id="base" type="range" min="400" max="900" value="520">Time<input id="time" type="range" min="0" max="10" step="0.1" value="0">
+<button id="play" class="i">Play</button></div>
+<button id="save" class="box" style="left:1146px;top:542px;width:163px;height:33px">⤓ EXPORT RESULTS</button>
+<div class="box" style="left:5px;top:598px;width:1313px;height:86px;display:flex;justify-content:space-around;align-items:center;font-size:12px">
+<span>✓ 1 SETUP</span>⟶<span style="color:#4fc0ff">⬢ 2 SIMULATION</span>⟶<span>▥ 3 POST-PROCESS</span>⟶<span>▤ 4 REPORTS</span></div>
+<button id="bSpin" hidden></button><button id="bFlow" hidden></button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const box = $('view');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(-8, 2, 10.5);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+box.appendChild(renderer.domElement);
+renderer.setClearColor(0x050d1c);
+const composer = new THREE.EffectComposer(renderer);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(800, 500), 0.6, 0.4, 0.15);
+composer.addPass(bloom);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.autoRotateSpeed = 0.8;
+const grid = new THREE.GridHelper(30, 40, 0x1b4a7a, 0x0f2745);
+grid.position.y = -2.6;
+scene.add(grid);
+
+// 0 = cool (blue), 1 = hot (red)
+const heat = v => new THREE.Color().setHSL((1 - Math.min(1, Math.max(0, v))) * 0.64, 1, 0.55);
+const tone = v => new THREE.Color(0x1b5cff).lerp(new THREE.Color(0x8ff0ff), Math.min(1, Math.max(0, v)));
+const glow = (color, opacity) => ({color, transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false});
+
+// ---------- Engine ----------
+const engine = new THREE.Group(); scene.add(engine);
+const solid = new THREE.Group(), wire = new THREE.Group(), casing = new THREE.Group(), bounds = new THREE.Group(), probes = new THREE.Group(), waves = new THREE.Group();
+engine.add(solid, wire, casing, bounds, probes, waves);
+scene.add(new THREE.HemisphereLight(0x9fd0ff, 0x050a14, 0.7));
+[[0x6fbfff,1.1,-6,5,7],[0xff7a3a,0.9,8,1,3],[0x2255ff,0.8,0,-3,-6]].forEach(([c,i,x,y,z]) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x,y,z); scene.add(l); });
+const metals = [], fans = [];
+function metal(x, color){
+  const m = new THREE.MeshStandardMaterial({color, metalness:0.75, roughness:0.32, side:THREE.DoubleSide});
+  m.userData.x = x; metals.push(m); return m;
+}
+function add(parent, geo, mat, x, edge){
+  const m = new THREE.Mesh(geo, mat); m.position.x = x; parent.add(m);
+  if(edge) m.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial(glow(0x3fa9ff, edge))));
+  return m;
+}
+function lathe(parent, pts, mat, start, len, edge){
+  const g = new THREE.LatheGeometry(pts.map(([x,r]) => new THREE.Vector2(r, x)), 48, start, len);
+  g.rotateZ(-Math.PI / 2);
+  return add(parent, g, mat, 0, edge);
+}
+function stage(x, hub, tip, n, chord, color){
+  const g = new THREE.BoxGeometry(chord, tip - hub, 0.025, 3, 8, 1), p = g.attributes.position;
+  for(let j = 0; j < p.count; j++){
+    const y = p.getY(j) + (tip + hub) / 2, a = 0.35 + 0.55 * (y - hub) / (tip - hub), cx = p.getX(j), z = p.getZ(j);
+    p.setXYZ(j, cx * Math.cos(a) - z * Math.sin(a), y, cx * Math.sin(a) + z * Math.cos(a));
+  }
+  g.computeVertexNormals();
+  const rotor = new THREE.Group(); rotor.position.x = x;
+  const mat = metal(x, color);
+  for(let i = 0; i < n; i++){ const b = new THREE.Mesh(g, mat); b.rotation.x = i / n * Math.PI * 2; rotor.add(b); }
+  add(rotor, new THREE.CylinderGeometry(hub, hub, chord * 0.8, 40).rotateZ(Math.PI / 2), mat, 0);
+  solid.add(rotor); fans.push(rotor);
+}
+stage(-3.2, 0.5, 1.98, 28, 0.5, 0xaac4e0);                                  // fan
+[0,1,2,3,4,5].forEach(i => stage(-2.1 + i * 0.33, 0.45 + i * 0.035, 1.2 - i * 0.075, 36, 0.16, 0x8fa8c4)); // compressor
+[0,1,2,3].forEach(i => stage(1.7 + i * 0.38, 0.5, 0.95 + i * 0.1, 40, 0.18, 0xc08a6a));  // turbine
+for(let i = 0; i < 12; i++){                                                  // combustion chamber
+  const a = i / 12 * Math.PI * 2;
+  const can = add(solid, new THREE.CylinderGeometry(0.15, 0.19, 1.1, 16, 4, true).rotateZ(Math.PI / 2), metal(0.75, 0xd07a40), 0.75, 0.25);
+  can.position.set(0.75, Math.cos(a) * 0.7, Math.sin(a) * 0.7);
+}
+add(solid, new THREE.CylinderGeometry(0.22, 0.22, 7.4, 24).rotateZ(Math.PI / 2), metal(0, 0x667a94), 0.3);
+lathe(solid, [[-4.3,0.01],[-3.9,0.28],[-3.45,0.5]], metal(-4, 0xcfe0f5), 0, 6.283, 0.2);    // spinner
+lathe(solid, [[3.0,0.55],[3.9,0.4],[4.9,0.02]], metal(4, 0x9a7a70), 0, 6.283, 0.2);        // exhaust cone
+const shellMat = new THREE.MeshStandardMaterial({color:0x2a5a90, metalness:0.8, roughness:0.25, transparent:true, opacity:0.22, side:THREE.DoubleSide, depthWrite:false});
+const cut = [0.5, Math.PI * 2 - 2];
+lathe(casing, [[-3.75,2.12],[-3.55,2.28],[-2.9,2.25],[-2.2,2.0],[-1,1.65],[0,1.35],[1.4,1.3],[2.6,1.5],[3.3,1.55],[4.3,1.12]], shellMat, ...cut);
+lathe(casing, [[-2.3,1.32],[-1,1.0],[0,0.95],[1.4,1.02],[3.1,1.35]], shellMat, ...cut);
+[[-3.55,2.28],[-2.9,2.25],[-2.2,2],[-1,1.65],[0,1.35],[1.4,1.3],[2.6,1.5],[3.3,1.55],[4.3,1.12]].forEach(([x,r]) => {
+  add(casing, new THREE.TorusGeometry(r, 0.035, 10, 100).rotateY(Math.PI / 2), metal(x, 0x6c94c4), x);
+});
+lathe(wire, [[-3.75,2.13],[-3.55,2.3],[-3.2,2.29],[-2.9,2.26],[-2.55,2.14],[-2.2,2.01],[-1.6,1.83],[-1,1.66],[-0.5,1.5],[0,1.36],[0.7,1.32],[1.4,1.31],[2,1.4],[2.6,1.51],[3.3,1.56],[3.8,1.36],[4.3,1.13]],
+  new THREE.MeshBasicMaterial({visible:false}), 0, 6.283, 0.13);
+[[-3.9,2.1,0x2a6cff],[4.4,1.1,0xff4a2a]].forEach(([x,r,c]) => add(bounds, new THREE.RingGeometry(r - 0.08, r, 80).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({...glow(c, 0.7), side:THREE.DoubleSide}), x));
+[-2.6,0.75,2.3].forEach(x => add(probes, new THREE.SphereGeometry(0.07, 12, 12), new THREE.MeshBasicMaterial({color:0x6fffc0}), x).position.y = 1.75);
+for(let i = 0; i < 6; i++) add(waves, new THREE.TorusGeometry(1, 0.012, 8, 100).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial(glow(0x8fe8ff, 0.5)), -4 - i * 0.5);
+waves.visible = false;
+
+// Illustrative colour level (0..1) along the engine for each result field
+let field = 'vel';
+const bump = (v, c, w) => Math.exp(-((v - c) ** 2) / w);
+const level = v => ({vel:v, mach:v * v, temp:bump(v,0.62,0.04), pres:bump(v,0.45,0.03), turb:bump(v,0.58,0.01) + 0.4 * bump(v,0.9,0.01), shear:bump(v,0.3,0.01) + 0.8 * bump(v,0.7,0.01), stress:bump(v,0.68,0.02) + 0.6 * bump(v,0.2,0.01), acou:0.5 + 0.5 * Math.sin(v * 30)})[field];
+const lines = new THREE.Group(), lineList = []; engine.add(lines);
+for(let i = 0; i < 150; i++){
+  const a = Math.random() * 6.283, r0 = 0.45 + Math.random() * 1.5, pts = [];
+  for(let x = -7; x <= 7; x += 0.15){
+    const R = r0 * (0.38 + 0.62 * Math.min(1, Math.abs(x - 0.7) / 3.8)) + 0.04 * Math.sin(x * 3 + i);
+    pts.push(new THREE.Vector3(x, Math.cos(a + x * 0.2) * R, Math.sin(a + x * 0.2) * R));
+  }
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pts.length * 3), 3));
+  lines.add(new THREE.Line(g, new THREE.LineBasicMaterial({...glow(0xffffff, 0.3), vertexColors:true})));
+  lineList.push(g);
+}
+function paintLines(){
+  lineList.forEach(g => {
+    const p = g.attributes.position, c = g.attributes.color;
+    for(let i = 0; i < p.count; i++){ const k = heat(level((p.getX(i) + 7) / 14)); c.setXYZ(i, k.r, k.g, k.b); }
+    c.needsUpdate = true;
+  });
+  const tint = field === 'temp' || field === 'stress' || field === 'shear';
+  metals.forEach(m => m.emissive.copy(tint ? heat(level((m.userData.x + 7) / 14)) : new THREE.Color(0)).multiplyScalar(0.55));
+  waves.visible = field === 'acou';
+}
+paintLines();
+const N = 2200, pos = new Float32Array(N*3), col = new Float32Array(N*3), seed = [];
+for(let i = 0; i < N; i++) seed.push({x:Math.random()*13-6.5, a:Math.random()*6.283, r:Math.random()});
+const pg = new THREE.BufferGeometry();
+pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+const flow = new THREE.Points(pg, new THREE.PointsMaterial({...glow(0xffffff, 0.9), size:0.05, vertexColors:true}));
+engine.add(flow);
+function moveFlow(dt){
+  seed.forEach((p, i) => {
+    const v = Math.max(0, Math.min(1, (p.x + 6.5) / 13));
+    p.x += dt * (1 + 3 * v); if(p.x > 6.5) p.x = -6.5;
+    const R = (0.4 + 0.6 * Math.min(1, Math.abs(p.x - 0.7) / 3.8)) * (0.4 + 1.4 * p.r), a = p.a + p.x * 0.2;
+    pos.set([p.x, Math.cos(a)*R, Math.sin(a)*R], i*3);
+    const c = heat(level(v)); col.set([c.r, c.g, c.b], i*3);
+  });
+  pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
+  waves.children.forEach((w, i) => w.scale.setScalar(0.6 + (performance.now() / 700 + i * 0.4) % 2.4));
+}
+
+// ---------- Blade ----------
+// Replace this function with your PINN output. x, y are 0..1, t is seconds.
+function temperature(x, y, t, base){
+  const spread = 0.08 + 0.025 * t;
+  return base + 400 * Math.exp(-x / spread) * (1 - 0.15 * y);
+}
+const bg = new THREE.PlaneGeometry(2.6, 4.4, 60, 60);
+const bp = bg.attributes.position, uv = bg.attributes.uv;
+for(let i = 0; i < bp.count; i++){
+  const u = uv.getX(i), v = uv.getY(i);
+  bp.setXYZ(i, bp.getX(i)*(1 - 0.2*v) + 0.4*v, bp.getY(i), 0.35*Math.sin(u*Math.PI));
+}
+bg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bp.count*3), 3));
+const blade = new THREE.Group();
+blade.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide})));
+const root = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 0.8, 32),
+  new THREE.MeshBasicMaterial({color:0x34465f}));
+root.position.y = -2.6;
+blade.add(root);
+blade.visible = false;
+scene.add(blade);
+
+function paintBlade(){
+  const base = +$('base').value, t = +$('time').value, c = bg.attributes.color;
+  let max = 0, sum = 0;
+  for(let i = 0; i < c.count; i++){
+    const T = temperature(uv.getX(i), uv.getY(i), t, base);
+    max = Math.max(max, T); sum += T;
+    const k = heat((T - 400) / 900);
+    c.setXYZ(i, k.r, k.g, k.b);
+  }
+  c.needsUpdate = true;
+  $('cBase').textContent = base + ' K';
+  $('cMax').textContent = Math.round(max) + ' K';
+  $('cAvg').textContent = Math.round(sum / c.count) + ' K';
+  $('cTime').textContent = t.toFixed(1) + ' s';
+  const g = $('plot').getContext('2d');
+  g.clearRect(0, 0, 200, 110);
+  g.strokeStyle = '#1ecbff'; g.lineWidth = 2; g.beginPath();
+  for(let i = 0; i <= 200; i++){
+    const y = 105 - (temperature(i / 200, 0.5, t, base) - 400) / 900 * 100;
+    i ? g.lineTo(i, y) : g.moveTo(i, y);
+  }
+  g.stroke();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  field = b.dataset.f;
+  document.querySelectorAll('#tabs button').forEach(o => o.classList.toggle('on', o === b));
+  show(false);
+  paintLines();
+});
+$('save').onclick = () => {
+  let csv = 'data_source,x,y,time_s,temperature_K\n';
+  for(let x = 0; x <= 1.001; x += 0.05) for(let y = 0; y <= 1.001; y += 0.25)
+    csv += ['demo_formula', x.toFixed(2), y.toFixed(2), $('time').value, temperature(x, y, +$('time').value, +$('base').value).toFixed(1)].join(',') + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 'aerotwin_results.csv';
+  a.click();
+};
+
+// ---------- Buttons ----------
+let playing = false, spin = false;
+function show(isBlade){
+  blade.visible = isBlade;
+  engine.visible = !isBlade;
+  $('bBlade').classList.toggle('on', isBlade);
+  $('bEngine').classList.toggle('on', !isBlade);
+  $('lname').textContent = isBlade ? 'Temperature 400 to 1300 K' : {vel:'Velocity', temp:'Temperature', pres:'Pressure', turb:'Turbulence', shear:'Wall shear', mach:'Mach', stress:'Stress', acou:'Acoustic'}[field] + ' (illustrative)';
+  $('bar').style.background = isBlade ? 'linear-gradient(#f22,#fd0,#3e8,#0cf,#24f)' : '';
+  $('tabs').style.display = isBlade ? 'none' : 'flex';
+  bloom.strength = isBlade ? 0.35 : 0.6;
+}
+$('bEngine').onclick = () => show(false);
+$('bBlade').onclick = () => show(true);
+$('bSpin').onclick = e => { spin = !spin; e.target.classList.toggle('on', spin); };
+$('bFlow').onclick = e => { flow.visible = !flow.visible; e.target.classList.toggle('on', flow.visible); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('base').oninput = $('time').oninput = paintBlade;
+
+function resize(){
+  const w = box.clientWidth, h = box.clientHeight;
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  renderer.domElement.style.width = renderer.domElement.style.height = '100%';
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+function fit(){ $('app').style.transform = `scale(${Math.min(innerWidth / 1323, innerHeight / 690)})`; }
+addEventListener('resize', fit); fit();
+document.querySelectorAll('input[name=f]').forEach(r => r.onchange = () => { field = r.dataset.t; show(false); paintLines(); });
+resize(); paintBlade();
+
+const clock = new THREE.Clock();
+(function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if(playing){ $('time').value = (+$('time').value + dt) % 10; paintBlade(); }
+  fans.forEach(f => f.rotation.x += dt * 1.5);
+  moveFlow(dt);
+  controls.autoRotate = spin;
+  controls.update();
+  composer.render();
+})();
+</script>
+<script>
+(() => {
+const card = document.createElement('div');
+card.className = 'box';
+card.style.cssText = 'left:170px;top:90px;width:520px;max-height:360px;overflow:auto;padding:16px;display:none;font-size:12px';
+card.style.position = 'absolute';
+$('view').appendChild(card);
+const table = rows => '<table style="width:100%;border-collapse:collapse;margin-top:10px">' + rows.map(r => '<tr>' + r.map(c => `<td style="padding:5px;border-bottom:1px solid #142b49">${c}</td>`).join('') + '</tr>').join('') + '</table>';
+const data = () => {
+  const rows = [['Position (front to back)', 'Temperature (K), demo formula']];
+  for(let i = 0; i <= 10; i++) rows.push([(i / 10).toFixed(1), temperature(i / 10, 0.5, +$('time').value, +$('base').value).toFixed(1)]);
+  return table(rows);
+};
+const pages = {
+  'Structural Mechanics': () => 'No stress model is connected yet. Add stress results here after you calculate them.',
+  'Thermal Analysis': () => 'Blade temperature from the demo formula.' + data(),
+  'Acoustics': () => 'No acoustic model is connected yet.',
+  'Electromagnetics': () => 'No electromagnetic model is connected yet.',
+  'Materials': () => 'Typical room-temperature values for Inconel 718, a common turbine alloy. Check a datasheet before quoting them.' + table([['Density','about 8190 kg/m³'],['Thermal conductivity','about 11 W/m·K'],['Specific heat','about 435 J/kg·K']]),
+  'Boundary Conditions': () => table([['Base temperature', $('base').value + ' K (change it on the right)'],['Front edge','base + up to 400 K (demo formula)'],['Time range','0 to 10 s']]),
+  'Mesh': () => 'Blade surface mesh used on this screen.' + table([['Points','3,721'],['Triangles','7,200']]),
+  'Solver Settings': () => table([['Current source','Demo formula'],['Planned model','PINN in PyTorch'],['PINN status','Not connected']]),
+  'Monitors': () => table([['Base', $('cBase').textContent],['Maximum', $('cMax').textContent],['Average', $('cAvg').textContent],['Time', $('cTime').textContent]]),
+  'Summary': () => 'Sample KPI values from the reference design.' + table([['Pressure drop','2.31 kPa'],['Thrust','128.4 kN'],['Efficiency','89.7 %'],['Max temperature','1,482 K'],['Mass flow','54.3 kg/s']]),
+  'Data Explorer': data,
+  'Reports': () => 'AeroTwin blade summary (demo data).' + table([['Maximum', $('cMax').textContent],['Average', $('cAvg').textContent]]) + '<p style="margin-top:10px">Use Export Results to download the CSV file.</p>'
+};
+const menu = [...document.querySelectorAll('#app .i')].filter(b => b.id !== 'play');
+menu.forEach(b => b.addEventListener('click', () => {
+  menu.forEach(o => o.classList.toggle('on', o === b));
+  const name = Object.keys(pages).find(n => b.textContent.includes(n));
+  card.style.display = name ? 'block' : 'none';
+  if(!name){ return; }
+  show(name === 'Thermal Analysis');
+  card.style.left = name === 'Thermal Analysis' ? '390px' : '170px';
+  card.innerHTML = `<b style="font-size:16px;color:#fff">${name}</b><p style="margin-top:8px">${pages[name]()}</p>`;
+}));
+document.querySelectorAll('#tabs button, input[name=f]').forEach(e => e.addEventListener('click', () => card.style.display = 'none'));
+})();
+</script>
+<script>
+(() => {
+const tools = [['⬡','3D Geometry',() => show(false)],['▦','Mesh',() => wire.visible = !wire.visible],['▶','Simulation',() => $('play').click()],['∿','Analysis',() => menuClick('Data Explorer')],['✦','Structural',() => tab(1)],['🌡','Thermal',() => tab(2)],['♪','Acoustics',() => tab(3)],['▥','Charts',() => menuClick('Monitors')],['◉','Screenshot',() => {
+  composer.render();
+  const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png'); a.download = 'aerotwin.png'; a.click(); }]];
+const tab = i => document.querySelectorAll('#tabs button')[i].click();
+const menuClick = n => [...document.querySelectorAll('#app .i')].find(b => b.textContent.includes(n)).click();
+const bar = document.querySelector('.tool').parentNode; bar.innerHTML = '';
+tools.forEach(([icon, name, run]) => { const b = document.createElement('button'); b.className = 'tool'; b.textContent = icon; b.title = name; b.onclick = run; bar.appendChild(b); });
+const parts = {'Geometry':[solid], 'Mesh':[wire], 'Regions':[casing], 'Boundary Conditions':[bounds], 'Monitors':[probes], 'Results':[lines, flow]};
+document.querySelectorAll('.r').forEach(row => {
+  const eye = row.querySelector('span');
+  if(!eye || eye.textContent !== '👁') return;
+  const name = Object.keys(parts).find(n => row.textContent.includes(n));
+  eye.style.cursor = 'pointer';
+  eye.onclick = () => parts[name].forEach(o => { o.visible = !o.visible; eye.style.opacity = o.visible ? 1 : 0.25; });
+});
+const root = [...document.querySelectorAll('div')].find(d => d.textContent === '⌄ Turbofan_Engine_v7');
+root.style.cursor = 'pointer';
+root.onclick = () => {
+  let e = root.nextElementSibling;
+  while(e && e.tagName === 'DIV'){ e.hidden = !e.hidden; e.style.display = e.hidden ? 'none' : ''; e = e.nextElementSibling; }
+  root.textContent = (root.textContent[0] === '⌄' ? '›' : '⌄') + ' Turbofan_Engine_v7';
+};
+document.querySelectorAll('.m').forEach((m, i) => m.insertAdjacentHTML('afterbegin', `<span style="float:right;font-size:18px;color:#3fbfff">${['◔','➤','◎','🌡','≋'][i]}</span>`));
+})();
+</script>
+</body>
 </html>
