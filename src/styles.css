@@ -494,3 +494,144 @@ body {
   height: 145px;
   margin-top: 5px;
 }
+
+/* =================================
+   AEROTWIN RESPONSIVE DASHBOARD FIX
+================================= */
+
+/* Prevent horizontal overflow */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.dashboard {
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Main visualization */
+.visualization {
+  width: 100%;
+  height: calc(100vh - 76px);
+  min-height: 550px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Responsive prediction panel */
+.prediction-card {
+  width: min(440px, 30vw);
+  max-width: calc(100% - 40px);
+}
+
+/* Responsive graph panel */
+.graph-card {
+  width: min(375px, 27vw);
+  max-width: calc(100% - 40px);
+}
+
+/* Responsive temperature panel */
+.temperature-panel {
+  width: min(245px, 20vw);
+  max-width: calc(100% - 40px);
+}
+
+/* Medium screens */
+@media (max-width: 1100px) {
+  .prediction-card {
+    width: 340px;
+  }
+
+  .graph-card {
+    width: 300px;
+  }
+
+  .temperature-panel {
+    width: 210px;
+  }
+
+  .stat-card {
+    width: 115px;
+  }
+}
+
+/* Tablets */
+@media (max-width: 800px) {
+  .visualization {
+    min-height: 850px;
+    height: auto;
+  }
+
+  .prediction-card {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: calc(100% - 30px);
+    max-width: none;
+    margin: 15px;
+  }
+
+  .graph-card {
+    left: 15px;
+    width: calc(100% - 30px);
+  }
+
+  .temperature-panel {
+    right: 15px;
+    width: 200px;
+  }
+
+  .stats-row {
+    right: 15px;
+  }
+}
+
+/* Mobile screens */
+@media (max-width: 550px) {
+  .topbar {
+    height: 65px;
+    padding: 0 10px;
+  }
+
+  .brand-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .brand h2 {
+    font-size: 13px;
+  }
+
+  .live-status {
+    font-size: 8px;
+  }
+
+  .visualization {
+    min-height: 900px;
+  }
+
+  .stats-row {
+    gap: 5px;
+  }
+
+  .stat-card {
+    width: 105px;
+  }
+
+  .temperature-panel {
+    width: 180px;
+  }
+
+  .graph-card {
+    width: calc(100% - 30px);
+  }
+}
